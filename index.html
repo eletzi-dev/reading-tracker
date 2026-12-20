@@ -185,6 +185,24 @@
                     </div>
                 </div>
 
+                <!-- Bulk Import Students -->
+                <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-users-line text-ios-blue"></i> Bulk Import Students
+                    </h2>
+                    <p class="text-xs text-ios-gray leading-relaxed">
+                        Paste student names below (one per line) to add a whole class at once. Duplicates in the same period are skipped automatically.
+                    </p>
+                    <select id="bulkImportPeriod" class="w-full px-3 py-2 bg-ios-bg rounded-xl text-sm font-medium outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
+                        <!-- Populated by JS -->
+                    </select>
+                    <textarea id="bulkImportTextarea" rows="4" placeholder="Maya Chen&#10;Devon Brooks&#10;Sofia Rodriguez"
+                              class="w-full px-3 py-2 bg-ios-bg rounded-xl text-sm font-medium outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue resize-y"></textarea>
+                    <button type="button" onclick="bulkImportStudents()" class="w-full py-2.5 bg-ios-blue text-white font-semibold text-sm rounded-xl shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-import"></i> Import Student List
+                    </button>
+                </div>
+
                 <!-- Alert Thresholds -->
                 <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-4">
                     <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -667,8 +685,47 @@
 
         function renderPeriodOptions() {
             const select = document.getElementById('smPeriod');
-            if (!select) return;
-            select.innerHTML = PERIODS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+            const bulkSelect = document.getElementById('bulkImportPeriod');
+            const optionsHtml = PERIODS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+            if (select) select.innerHTML = optionsHtml;
+            if (bulkSelect) bulkSelect.innerHTML = optionsHtml;
+        }
+
+        function bulkImportStudents() {
+            const period = document.getElementById('bulkImportPeriod').value || currentPeriod;
+            const textarea = document.getElementById('bulkImportTextarea');
+            const rawLines = (textarea.value || '').split(/\r?\n/);
+            const now = new Date().toISOString();
+            let added = 0;
+
+            rawLines.forEach(line => {
+                const name = line.trim();
+                if (!name) return;
+                if (findStudent(name, period)) return; // skip duplicates in same period
+                students.push({
+                    name,
+                    period,
+                    isbn: '',
+                    bookTitle: 'TBD',
+                    totalPages: 200,
+                    currentPage: 0,
+                    dailyGoal: 20,
+                    lastCheck: now,
+                    dismissedAlert: false,
+                    logs: []
+                });
+                added++;
+            });
+
+            if (added === 0) {
+                showToast('No new names to import', 'error');
+                return;
+            }
+            textarea.value = '';
+            currentPeriod = period;
+            saveState();
+            renderRoster();
+            showToast(`Imported ${added} student${added === 1 ? '' : 's'}!`);
         }
 
         function renderSettingsPeriods() {
@@ -1327,7 +1384,7 @@
             e.preventDefault();
             const origName = document.getElementById('smOrigName').value;
             const origPeriod = document.getElementById('smOrigPeriod').value;
-            const name = document.getElementById('smName').value.trim();
+            const name = formatStudentName(document.getElementById('smName').value);
             const period = document.getElementById('smPeriod').value;
             const isbn = document.getElementById('smIsbn').value.trim();
             const bookTitle = document.getElementById('smBookTitle').value.trim();
@@ -1507,6 +1564,15 @@
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // Auto-format student names as "FirstName L." (e.g., "Jordan Lee" -> "Jordan L.")
+        function formatStudentName(raw) {
+            const parts = String(raw ?? '').trim().split(/\s+/).filter(Boolean);
+            if (parts.length <= 1) return parts[0] || '';
+            const firstName = parts[0];
+            const lastInitial = parts[parts.length - 1][0].toUpperCase();
+            return `${firstName} ${lastInitial}.`;
         }
 
         // Initialize app
