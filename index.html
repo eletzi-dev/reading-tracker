@@ -419,10 +419,15 @@
                                 <i class="fa-solid fa-camera mr-1"></i> Scan Demo
                             </button>
                         </div>
-                        <input id="smIsbn" type="text" inputmode="numeric" placeholder="e.g. 9780439023481"
-                               class="w-full px-3 py-2 bg-white rounded-xl text-xs font-mono border border-purple-200 outline-none focus:border-ios-purple">
+                        <div class="flex gap-1.5">
+                            <input id="smIsbn" type="text" inputmode="numeric" placeholder="e.g. 9780439023481"
+                                   class="flex-1 px-3 py-2 bg-white rounded-xl text-xs font-mono border border-purple-200 outline-none focus:border-ios-purple">
+                            <button type="button" onclick="lookupIsbnManual()" class="px-3 py-2 bg-purple-100 text-ios-purple font-bold text-[11px] rounded-xl active:scale-95 transition-transform shrink-0">
+                                Lookup
+                            </button>
+                        </div>
                         
-                        <!-- Simulated Camera Viewfinder -->
+                        <!-- Camera Viewfinder -->
                         <div id="scannerDemoBox" class="hidden relative bg-slate-900 rounded-xl overflow-hidden text-white p-2 space-y-2">
                             <div id="isbnReader" class="w-full rounded-lg overflow-hidden bg-black min-h-[160px] flex items-center justify-center">
                                 <p id="scannerStatusText" class="text-[11px] text-slate-300 font-medium px-3 text-center">Starting camera...</p>
@@ -1488,28 +1493,96 @@
         }
 
         async function startCameraScanner() {
-            const statusEl = document.getElementById('scannerStatusText');
+            const readerEl = document.getElementById('isbnReader');
             if (typeof Html5Qrcode === 'undefined') {
-                if (statusEl) statusEl.textContent = 'Scanner library unavailable offline. Tap "Use Sample Book".';
+                if (readerEl) readerEl.innerHTML = `<p class="text-[11px] text-slate-300 font-medium px-3 py-6 text-center">Scanner library unavailable offline. Tap <strong>Use Sample Book</strong>.</p>`;
                 return;
             }
             try {
-                if (!html5QrScanner) {
-                    html5QrScanner = new Html5Qrcode('isbnReader');
+                if (html5QrScanner && isScannerRunning) {
+                    try { await html5QrScanner.stop(); } catch (e) {}
+                    isScannerRunning = false;
                 }
+                if (readerEl) readerEl.innerHTML = '';
+
+                const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
+                    ? [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.CODE_128,
+                        Html5QrcodeSupportedFormats.QR_CODE
+                      ]
+                    : undefined;
+
+                html5QrScanner = new Html5Qrcode('isbnReader', formats ? { formatsToSupport: formats } : undefined);
                 isScannerRunning = true;
                 await html5QrScanner.start(
                     { facingMode: 'environment' },
-                    { fps: 10, qrbox: { width: 220, height: 110 } },
+                    {
+                        fps: 10,
+                        qrbox: { width: 250, height: 100 },
+                        aspectRatio: 1.777778
+                    },
                     onIsbnScanned,
                     () => {} // ignore per-frame scan misses
                 );
             } catch (err) {
                 isScannerRunning = false;
-                const readerEl = document.getElementById('isbnReader');
                 if (readerEl) {
-                    readerEl.innerHTML = `<p class="text-[11px] text-slate-300 font-medium px-3 py-6 text-center">Camera blocked or unavailable. You can still type an ISBN or tap <strong>Use Sample Book</strong>.</p>`;
+                    readerEl.innerHTML = `<p class="text-[11px] text-slate-300 font-medium px-3 py-6 text-center">Camera blocked or unavailable (${escapeHtml(err?.message || 'permission needed')}). You can still type an ISBN and tap <strong>Lookup</strong>, or tap <strong>Use Sample Book</strong>.</p>`;
                 }
+            }
+        }
+
+        async function stopScanner() {
+            const box = document.getElementById('scannerDemoBox');
+            if (box) box.classList.add('hidden');
+            if (html5QrScanner && isScannerRunning) {
+                try {
+                    await html5QrScanner.stop();
+                    await html5QrScanner.clear();
+                } catch (e) {}
+                isScannerRunning = false;
+            }
+        }
+
+        async function lookupIsbnManual() {
+            const raw = document.getElementById('smIsbn').value || '';
+            const isbn = raw.replace(/[^0-9X]/gi, '');
+            if (isbn.length < 10) {
+                showToast('Enter a 10 or 13-digit ISBN', 'error');
+                return;
+            }
+            await fetchBookByIsbn(isbn);
+        }
+
+        async function onIsbnScanned(decodedText) {
+            const isbn = decodedText.replace(/[^0-9X]/gi, '');
+            if (isbn.length < 10) return;
+
+            document.getElementById('smIsbn').value = isbn;
+            await stopScanner();
+            await fetchBookByIsbn(isbn);
+        }
+
+        async function fetchBookByIsbn(isbn) {
+            showToast(`Looking up ISBN ${isbn}...`);
+            // Look up title & page count using Open Library API
+            try {
+                const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+                const data = await res.json();
+                const book = data[`ISBN:${isbn}`];
+                if (book) {
+                    if (book.title) document.getElementById('smBookTitle').value = book.title;
+                    if (book.number_of_pages) document.getElementById('smTotalPages').value = book.number_of_pages;
+                    showToast(`Found: ${book.title || isbn}`);
+                } else {
+                    showToast('ISBN found, enter title & pages.', 'error');
+                }
+            } catch (e) {
+                showToast('Offline: lookup skipped.');
             }
         }
 
