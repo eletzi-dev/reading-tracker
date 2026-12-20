@@ -1303,7 +1303,7 @@
                 renderRoster();
                 showToast(`Synced ${updated} row${updated === 1 ? '' : 's'} from Sheet!`);
             } catch (e) {
-                showToast('Add doGet() to Apps Script to pull', 'error');
+                showToast(`Pull failed: ${e.message || 'Check Apps Script'}`, 'error');
             } finally {
                 if (btn) btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Pull Updates from Google Sheet';
             }
