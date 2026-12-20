@@ -230,6 +230,19 @@
                 <!-- Data Management -->
                 <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
                     <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-table text-ios-green"></i> Google Sheet Sync
+                    </h2>
+                    <p class="text-xs text-ios-gray leading-relaxed">
+                        Every time you tap <strong>Save Check-In</strong>, the app automatically appends a row to your Google Sheet (and still saves locally if Wi-Fi drops).
+                    </p>
+                    <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                           onchange="saveSettings()"
+                           class="w-full px-3 py-2 bg-ios-bg rounded-xl text-xs font-mono outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
+                </div>
+
+                <!-- Data Management -->
+                <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <i class="fa-solid fa-database text-ios-green"></i> Data &amp; Export
                     </h2>
                     <button onclick="exportToCSV()" class="w-full py-3 bg-ios-blue text-white font-semibold text-sm rounded-xl shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
@@ -600,7 +613,11 @@
         }
 
         let students = [];
-        let settings = { jumpThreshold: 65, lowDays: 2 };
+        let settings = {
+            jumpThreshold: 65,
+            lowDays: 2,
+            sheetUrl: 'https://script.google.com/macros/s/AKfycbyyYFHIzMSGDo7IL1jI3ciI6MVK2rGBz6s-fZpoI_AoDYUjmlOf7ZgetVFAmghbjik/exec'
+        };
         let currentPeriod = 'Period 1';
         let currentFilter = 'all'; // 'all' | 'alerts' | 'unchecked'
         let currentTab = 'roster';
@@ -633,6 +650,8 @@
             }
             document.getElementById('jumpThresholdSlider').value = settings.jumpThreshold;
             document.getElementById('lowDaysSlider').value = settings.lowDays;
+            const sheetInput = document.getElementById('sheetUrlInput');
+            if (sheetInput) sheetInput.value = settings.sheetUrl || '';
             updateSettingsPreview();
             renderPeriodOptions();
         }
@@ -1122,10 +1141,32 @@
             s.logs.push({ timestamp: now, page: val, delta, note });
 
             saveState();
+            syncLogToSheet({
+                timestamp: now,
+                period: s.period,
+                name: s.name,
+                bookTitle: s.bookTitle,
+                isbn: s.isbn || '',
+                totalPages: s.totalPages,
+                page: val,
+                delta,
+                note
+            });
             closeQuickLog();
             renderRoster();
             if (currentTab === 'alerts') renderAlerts();
             showToast(`Logged p.${val} for ${s.name.split(' ')[0]}!`);
+        }
+
+        function syncLogToSheet(payload) {
+            const url = (settings.sheetUrl || '').trim();
+            if (!url) return;
+            fetch(url, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            }).catch(() => {});
         }
         function dismissAlert(name, period) {
             const s = findStudent(name, period);
@@ -1394,6 +1435,8 @@
         function saveSettings() {
             settings.jumpThreshold = parseInt(document.getElementById('jumpThresholdSlider').value, 10);
             settings.lowDays = parseInt(document.getElementById('lowDaysSlider').value, 10);
+            const sheetInput = document.getElementById('sheetUrlInput');
+            if (sheetInput) settings.sheetUrl = sheetInput.value.trim();
             try {
                 localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
             } catch (e) {}
