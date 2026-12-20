@@ -146,6 +146,21 @@
                 <div id="classStatsBar" class="grid grid-cols-3 gap-2 mb-1">
                     <!-- Populated by JS -->
                 </div>
+                <!-- Class Reading Goal / Leaderboard Meter -->
+                <div id="classGoalCard" class="bg-white rounded-2xl p-3.5 border border-ios-lightGray/70 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-trophy text-ios-orange"></i> <span id="classGoalTitle">Class Pages Read</span>
+                        </span>
+                        <span id="classGoalText" class="font-bold text-ios-blue">0 / 2,000 pgs</span>
+                    </div>
+                    <div class="w-full bg-ios-bg h-2.5 rounded-full overflow-hidden">
+                        <div id="classGoalBar" class="bg-gradient-to-r from-ios-blue to-ios-purple h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div id="classTopReaders" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 text-[11px]">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
                 <!-- Student Cards List -->
                 <div id="studentList" class="space-y-3">
                     <!-- Populated by JS -->
@@ -256,18 +271,8 @@
                     <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
                            onchange="saveSettings()"
                            class="w-full px-3 py-2 bg-ios-bg rounded-xl text-xs font-mono outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
-                </div>
-
-                <!-- Data Management -->
-                <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
-                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-database text-ios-green"></i> Data &amp; Export
-                    </h2>
-                    <button onclick="exportToCSV()" class="w-full py-3 bg-ios-blue text-white font-semibold text-sm rounded-xl shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-file-csv text-base"></i> Export All Logs to CSV
-                    </button>
-                    <button onclick="openResetConfirm()" class="w-full py-3 bg-red-50 text-ios-red font-semibold text-sm rounded-xl border border-red-100 active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-rotate-left"></i> Reset Demo Data
+                    <button type="button" onclick="pullFromSheet()" id="pullSheetBtn" class="w-full py-2.5 bg-green-50 text-ios-green border border-green-200 font-semibold text-xs rounded-xl active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> Pull Updates from Google Sheet
                     </button>
                 </div>
 
@@ -358,17 +363,17 @@
                     <button type="button" onclick="quickAddPages(10)" class="py-2.5 rounded-xl bg-ios-bg font-bold text-sm text-slate-700 active:bg-ios-lightGray active:scale-95 transition-all">+10 pgs</button>
                     <button type="button" onclick="quickAddPages(20)" class="py-2.5 rounded-xl bg-ios-bg font-bold text-sm text-slate-700 active:bg-ios-lightGray active:scale-95 transition-all">+20 pgs</button>
                     <button type="button" onclick="quickFinishBook()" class="py-2.5 rounded-xl bg-green-50 text-ios-green border border-green-200 font-bold text-sm active:scale-95 transition-all">Finished!</button>
+                <!-- Save Buttons -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="saveQuickLog(false)" class="w-full py-4 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-check"></i> Save
+                    </button>
+                    <button onclick="saveQuickLog(true)" class="w-full py-4 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-md active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5">
+                        Save &amp; Next <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
                 </div>
-
-                <!-- Optional Observation Note -->
-                <div class="mb-4">
-                    <input id="qlNoteInput" type="text" placeholder="Optional note (e.g., focused, asked about plot...)"
-                           class="w-full text-sm px-3.5 py-2.5 bg-ios-bg rounded-xl border border-transparent focus:border-ios-blue focus:bg-white outline-none transition-colors">
-                </div>
-
-                <!-- Save Button -->
-                <button onclick="saveQuickLog()" class="w-full py-4 rounded-2xl bg-ios-blue text-white font-bold text-base shadow-md active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-check"></i> Save Check-In
+                <button id="qlArchiveBookBtn" type="button" onclick="archiveAndStartNextBook()" class="hidden w-full mt-2 py-3 rounded-2xl bg-green-50 text-ios-green border border-green-200 font-bold text-xs active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-box-archive"></i> Archive Finished Book &amp; Pick Next
                 </button>
             </div>
         </div>
@@ -486,20 +491,11 @@
                 <div id="histList" class="overflow-y-auto space-y-2.5 flex-1 pr-1">
                     <!-- Populated by JS -->
                 </div>
-            </div>
-        </div>
-
-        <!-- ==================== CONFIRM RESET MODAL ==================== -->
-        <div id="confirmModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-5 bg-black/40 backdrop-blur-xs">
-            <div class="bg-white rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl">
-                <div class="w-12 h-12 rounded-full bg-red-100 text-ios-red flex items-center justify-center mx-auto mb-3 text-xl">
-                    <i class="fa-solid fa-rotate-left"></i>
-                </div>
-                <h3 class="text-base font-bold text-slate-900 mb-1">Reset Demo Data?</h3>
-                <p class="text-xs text-ios-gray mb-5">This will restore the sample rosters and erase any logs you added.</p>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button onclick="closeResetConfirm()" class="py-2.5 rounded-xl bg-ios-bg font-semibold text-sm text-slate-700">Cancel</button>
-                    <button onclick="resetDemoData()" class="py-2.5 rounded-xl bg-ios-red font-semibold text-sm text-white">Reset</button>
+                <div id="histArchiveSection" class="hidden mt-3 pt-3 border-t border-ios-lightGray/70 shrink-0">
+                    <p class="text-[11px] font-bold text-ios-green uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-bookmark"></i> Finished Books Shelf
+                    </p>
+                    <div id="histArchiveList" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
                 </div>
             </div>
         </div>
@@ -801,6 +797,26 @@
             }
         }
 
+        function updateSettingsPreview() {
+            const jumpVal = document.getElementById('jumpThresholdSlider').value;
+            const lowVal = document.getElementById('lowDaysSlider').value;
+            document.getElementById('jumpThresholdValue').textContent = `${jumpVal} pgs`;
+            document.getElementById('lowDaysValue').textContent = `${lowVal} ${lowVal === '1' ? 'day' : 'days'}`;
+        }
+
+        function saveSettings() {
+            settings.jumpThreshold = parseInt(document.getElementById('jumpThresholdSlider').value, 10) || 65;
+            settings.lowDays = parseInt(document.getElementById('lowDaysSlider').value, 10) || 2;
+            const sheetInput = document.getElementById('sheetUrlInput');
+            if (sheetInput) settings.sheetUrl = sheetInput.value.trim();
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (e) {}
+            renderRoster();
+            if (currentTab === 'alerts') renderAlerts();
+            showToast('Settings saved');
+        }
+
         // ==========================================
         // ALERT & STATUS LOGIC
         // ==========================================
@@ -868,49 +884,64 @@
                 }
             }
 
-            const daysLeft = Math.ceil(remaining / Math.max(1, pace));
+            const daysLeft = Math.ceil(remaining / pace);
             const finishDate = new Date();
             finishDate.setDate(finishDate.getDate() + daysLeft);
-            const dateStr = finishDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
-            return {
-                label: `Est. ${dateStr}`,
-                pace,
-                remaining,
-                daysLeft
-            };
+            const label = finishDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
+            return { label, pace, remaining, daysLeft };
         }
 
-        function formatRelativeTime(isoString) {
-            if (!isoString) return 'Never';
-            const d = new Date(isoString);
-            if (isToday(isoString)) {
-                return 'Today ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        function getStudentStreak(s) {
+            if (!s.logs || s.logs.length < 2) return 0;
+            const sorted = [...s.logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            let streak = 0;
+            for (const log of sorted) {
+                if (log.delta > 0) streak++;
+                else break;
             }
-            const days = daysSince(isoString);
-            if (days === 1) return 'Yesterday';
-            return `${days}d ago`;
+            return streak >= 2 ? streak : 0;
         }
 
-        // ==========================================
-        // RENDERING
-        // ==========================================
+        function getTotalPagesReadForStudent(s) {
+            const archived = (s.finishedBooks || []).reduce((sum, b) => sum + (parseInt(b.totalPages, 10) || 0), 0);
+            return archived + (parseInt(s.currentPage, 10) || 0);
+        }
+
         function renderPeriodPills() {
             const container = document.getElementById('periodPills');
+            if (!container) return;
             container.innerHTML = PERIODS.map(p => {
                 const active = p === currentPeriod;
-                return `<button onclick="selectPeriod('${p}')" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-ios-bg text-slate-600 hover:bg-ios-lightGray'}">${p}</button>`;
+                return `
+                    <button type="button" onclick="selectPeriod('${encodeAttr(p)}')"
+                            class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${active ? 'bg-ios-blue text-white shadow-sm' : 'bg-ios-bg text-slate-600'}">
+                        ${escapeHtml(p)}
+                    </button>
+                `;
             }).join('');
         }
 
         function updateFilterPills() {
             ['all', 'alerts', 'unchecked'].forEach(f => {
-                const el = document.getElementById(`filter-${f}`);
-                if (f === currentFilter) {
-                    el.className = 'filter-pill px-3 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap bg-ios-blue/15 text-ios-blue border border-ios-blue/25';
-                } else {
-                    el.className = 'filter-pill px-3 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap bg-ios-bg text-ios-gray border border-transparent';
-                }
+                const btn = document.getElementById(`filter-${f}`);
+                if (!btn) return;
+                const active = currentFilter === f;
+                btn.className = `filter-pill px-3 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
+                    active ? 'bg-slate-900 text-white' : 'bg-ios-bg text-slate-600'
+                }`;
             });
+        }
+
+        function formatRelativeTime(isoString) {
+            if (!isoString) return 'Never';
+            const d = new Date(isoString);
+            const diffDays = daysSince(isoString);
+            if (isToday(isoString)) {
+                return `Today, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+            }
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays}d ago`;
+            return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
         }
 
         function renderRoster() {
@@ -938,6 +969,31 @@
                 </div>
             `;
 
+            // Class Reading Leaderboard / Goal Meter (20 books per student)
+            const BOOKS_PER_STUDENT_GOAL = 20;
+            const classBookGoal = Math.max(BOOKS_PER_STUDENT_GOAL, classStudents.length * BOOKS_PER_STUDENT_GOAL);
+            const getBooksFinishedCount = (s) => (s.finishedBooks || []).length + (s.totalPages > 0 && s.currentPage >= s.totalPages ? 1 : 0);
+            const totalClassBooks = classStudents.reduce((sum, s) => sum + getBooksFinishedCount(s), 0);
+            const goalPct = Math.min(100, Math.round((totalClassBooks / classBookGoal) * 100));
+            const goalTitle = document.getElementById('classGoalTitle');
+            const goalText = document.getElementById('classGoalText');
+            const goalBar = document.getElementById('classGoalBar');
+            const topReadersEl = document.getElementById('classTopReaders');
+            if (goalTitle) goalTitle.textContent = `${currentPeriod} Goal (${goalPct}%)`;
+            if (goalText) goalText.textContent = `${totalClassBooks} / ${classBookGoal} books`;
+            if (goalBar) goalBar.style.width = `${goalPct}%`;
+            if (topReadersEl) {
+                const top = [...classStudents]
+                    .map(s => ({ name: s.name, books: getBooksFinishedCount(s), pages: getTotalPagesReadForStudent(s) }))
+                    .sort((a, b) => b.books - a.books || b.pages - a.pages)
+                    .slice(0, 3);
+                topReadersEl.innerHTML = top.map((r, i) => `
+                    <span class="shrink-0 px-2 py-0.5 rounded-full bg-ios-bg text-slate-700 font-semibold">
+                        ${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} ${escapeHtml(r.name)} (${r.books} ${r.books === 1 ? 'book' : 'books'})
+                    </span>
+                `).join('');
+            }
+
             // Filter list
             let filtered = classStudents.filter(s => {
                 if (query && !s.name.toLowerCase().includes(query) && !s.bookTitle.toLowerCase().includes(query)) {
@@ -962,13 +1018,19 @@
                 listEl.innerHTML = filtered.map(s => {
                     const st = getStudentStatus(s);
                     const proj = getProjectedFinish(s);
+                    const streak = getStudentStreak(s);
+                    const finishedCount = (s.finishedBooks || []).length;
                     const pct = Math.min(100, Math.round((s.currentPage / Math.max(1, s.totalPages)) * 100));
                     const barColor = st.code === 'finished' ? 'bg-ios-green' : st.code === 'jump' ? 'bg-ios-orange' : st.code === 'low' ? 'bg-ios-red' : 'bg-ios-blue';
                     return `
                         <div onclick="openQuickLog('${encodeAttr(s.name)}', '${encodeAttr(s.period)}')" class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 shadow-sm active:scale-[0.98] active:bg-slate-50 transition-all cursor-pointer">
                             <div class="flex items-start justify-between gap-2 mb-2">
                                 <div class="min-w-0">
-                                    <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(s.name)}</h3>
+                                    <div class="flex items-center gap-1.5">
+                                        <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(s.name)}</h3>
+                                        ${streak ? `<span class="shrink-0 text-[10px] font-bold bg-orange-50 text-ios-orange px-1.5 py-0.5 rounded-full" title="${streak} check-in streak">🔥${streak}</span>` : ''}
+                                        ${finishedCount > 0 ? `<span class="shrink-0 text-[10px] font-bold bg-green-50 text-ios-green px-1.5 py-0.5 rounded-full" title="${finishedCount} finished book(s)">📚${finishedCount}</span>` : ''}
+                                    </div>
                                     <p class="text-xs font-medium text-ios-gray truncate"><i class="fa-solid fa-book-open mr-1 text-[10px]"></i>${escapeHtml(s.bookTitle)} <span class="text-slate-400">• ${s.totalPages} pgs</span></p>
                                 </div>
                                 <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${st.badgeClass}">
@@ -1108,6 +1170,8 @@
             document.getElementById('qlPrevPage').textContent = s.currentPage;
             document.getElementById('qlPageInput').value = '';
             document.getElementById('qlNoteInput').value = '';
+            const archiveBtn = document.getElementById('qlArchiveBookBtn');
+            if (archiveBtn) archiveBtn.classList.toggle('hidden', s.currentPage < s.totalPages);
             updateQuickLogDelta();
 
             const sheet = document.getElementById('quickLogSheet');
@@ -1117,49 +1181,118 @@
             // Slight delay so bottom sheet animates cleanly while iPhone keyboard slides up
             setTimeout(() => document.getElementById('qlPageInput').focus(), 250);
         }
-
-        function closeQuickLog() {
-            const sheet = document.getElementById('quickLogSheet');
-            sheet.classList.remove('sheet-open');
-            sheet.classList.add('sheet-closed');
-            document.getElementById('qlPageInput').blur();
-        }
-
-        function updateQuickLogDelta() {
+        function saveQuickLog(advanceToNext = false) {
             const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
             if (!s) return;
-            const rawVal = document.getElementById('qlPageInput').value;
-            const num = parseInt(rawVal, 10);
-            const deltaEl = document.getElementById('qlDelta');
-            const deltaBox = document.getElementById('qlDeltaBox');
-            const warnBanner = document.getElementById('qlWarningBanner');
-            const warnText = document.getElementById('qlWarningText');
-
-            if (isNaN(num)) {
-                deltaEl.textContent = '+0';
-                deltaEl.className = 'text-2xl font-bold text-ios-blue';
-                deltaBox.className = 'bg-blue-50 rounded-2xl p-3 text-center border border-blue-100';
-                warnBanner.classList.add('hidden');
+            const val = parseInt(document.getElementById('qlPageInput').value, 10);
+            if (isNaN(val) || val < 0) {
+                showToast('Enter a valid page number', 'error');
                 return;
             }
+            const note = document.getElementById('qlNoteInput').value.trim();
+            const delta = val - s.currentPage;
+            const now = new Date().toISOString();
 
-            const delta = num - s.currentPage;
-            deltaEl.textContent = (delta >= 0 ? '+' : '') + delta;
+            s.currentPage = val;
+            s.lastCheck = now;
+            s.dismissedAlert = false;
+            if (!s.logs) s.logs = [];
+            s.logs.push({ timestamp: now, page: val, delta, note });
 
-            if (delta > settings.jumpThreshold && num < s.totalPages) {
-                deltaEl.className = 'text-2xl font-bold text-ios-orange';
-                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-200';
-                warnBanner.classList.remove('hidden');
-                warnText.textContent = `Big jump detected (+${delta} pgs). Will flag for review.`;
-            } else if (delta < 0) {
-                deltaEl.className = 'text-2xl font-bold text-ios-red';
-                deltaBox.className = 'bg-red-50 rounded-2xl p-3 text-center border border-red-200';
-                warnBanner.classList.remove('hidden');
-                warnText.textContent = `Page number is lower than previous check (${s.currentPage}).`;
-            } else {
-                deltaEl.className = 'text-2xl font-bold text-ios-green';
-                deltaBox.className = 'bg-green-50 rounded-2xl p-3 text-center border border-green-100';
-                warnBanner.classList.add('hidden');
+            saveState();
+            syncLogToSheet({
+                timestamp: now,
+                period: s.period,
+                name: s.name,
+                bookTitle: s.bookTitle,
+                isbn: s.isbn || '',
+                totalPages: s.totalPages,
+                page: val,
+                delta,
+                note
+            });
+            renderRoster();
+            if (currentTab === 'alerts') renderAlerts();
+            showToast(`Logged p.${val} for ${s.name.split(' ')[0]}!`);
+
+            if (advanceToNext) {
+                const nextStudent = students.find(st => st.period === s.period && st.name !== s.name && !isToday(st.lastCheck));
+                if (nextStudent) {
+                    openQuickLog(nextStudent.name, nextStudent.period);
+                    return;
+                }
+                showToast('Everyone in this class is checked today!');
+            }
+            closeQuickLog();
+        }
+
+        function archiveAndStartNextBook() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            if (!s.finishedBooks) s.finishedBooks = [];
+            s.finishedBooks.push({
+                title: s.bookTitle,
+                totalPages: s.totalPages,
+                isbn: s.isbn || '',
+                finishedAt: new Date().toISOString()
+            });
+            s.bookTitle = 'TBD';
+            s.isbn = '';
+            s.totalPages = 200;
+            s.currentPage = 0;
+            s.logs = [];
+            saveState();
+            renderRoster();
+            openEditFromQuickLog();
+            showToast('Archived! Pick next book.');
+        }
+
+        async function pullFromSheet() {
+            const url = (settings.sheetUrl || '').trim();
+            if (!url) {
+                showToast('Add your Sheet URL first', 'error');
+                return;
+            }
+            const btn = document.getElementById('pullSheetBtn');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Pulling...';
+            try {
+                const res = await fetch(url);
+                const rows = await res.json();
+                if (!Array.isArray(rows)) throw new Error('Invalid format');
+                let updated = 0;
+                rows.forEach(r => {
+                    const name = (r.name || r['Student Name'] || '').trim();
+                    const period = (r.period || r['Period'] || currentPeriod).trim();
+                    if (!name) return;
+                    if (!PERIODS.includes(period)) PERIODS.push(period);
+                    let st = findStudent(name, period);
+                    const page = parseInt(r.page ?? r['Page'], 10) || 0;
+                    const totalPages = parseInt(r.totalPages ?? r['Total Pages'], 10) || 200;
+                    const bookTitle = (r.bookTitle || r['Book Title'] || 'TBD').trim();
+                    const ts = r.timestamp || r['Timestamp'] || new Date().toISOString();
+                    if (!st) {
+                        students.push({
+                            name, period, isbn: r.isbn || '', bookTitle,
+                            totalPages, currentPage: page, dailyGoal: 20,
+                            lastCheck: ts, dismissedAlert: false, logs: [], finishedBooks: []
+                        });
+                        updated++;
+                    } else if (new Date(ts) > new Date(st.lastCheck || 0)) {
+                        st.currentPage = page;
+                        st.totalPages = totalPages;
+                        st.bookTitle = bookTitle;
+                        st.lastCheck = ts;
+                        updated++;
+                    }
+                });
+                savePeriods();
+                saveState();
+                renderRoster();
+                showToast(`Synced ${updated} row${updated === 1 ? '' : 's'} from Sheet!`);
+            } catch (e) {
+                showToast('Add doGet() to Apps Script to pull', 'error');
+            } finally {
+                if (btn) btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Pull Updates from Google Sheet';
             }
         }
 
@@ -1177,6 +1310,51 @@
             if (!s) return;
             document.getElementById('qlPageInput').value = s.totalPages;
             updateQuickLogDelta();
+        }
+
+        function closeQuickLog() {
+            const sheet = document.getElementById('quickLogSheet');
+            if (!sheet) return;
+            sheet.classList.remove('sheet-open');
+            sheet.classList.add('sheet-closed');
+        }
+
+        function updateQuickLogDelta() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            const raw = document.getElementById('qlPageInput').value;
+            const val = parseInt(raw, 10);
+            const deltaEl = document.getElementById('qlDelta');
+            const deltaBox = document.getElementById('qlDeltaBox');
+            const warnBanner = document.getElementById('qlWarningBanner');
+            const warnText = document.getElementById('qlWarningText');
+
+            if (raw === '' || isNaN(val)) {
+                deltaEl.textContent = '+0';
+                deltaEl.className = 'text-2xl font-bold text-ios-blue';
+                deltaBox.className = 'bg-blue-50 rounded-2xl p-3 text-center border border-blue-100';
+                warnBanner.classList.add('hidden');
+                return;
+            }
+
+            const delta = val - s.currentPage;
+            deltaEl.textContent = `${delta >= 0 ? '+' : ''}${delta}`;
+
+            if (delta < 0) {
+                deltaEl.className = 'text-2xl font-bold text-ios-red';
+                deltaBox.className = 'bg-red-50 rounded-2xl p-3 text-center border border-red-100';
+                warnBanner.classList.remove('hidden');
+                warnText.textContent = `Heads up: Page ${val} is lower than last logged (${s.currentPage}).`;
+            } else if (delta > settings.jumpThreshold && val < s.totalPages) {
+                deltaEl.className = 'text-2xl font-bold text-ios-orange';
+                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-100';
+                warnBanner.classList.remove('hidden');
+                warnText.textContent = `Big jump (+${delta} pgs). Consider a quick comprehension check!`;
+            } else {
+                deltaEl.className = 'text-2xl font-bold text-ios-green';
+                deltaBox.className = 'bg-green-50 rounded-2xl p-3 text-center border border-green-100';
+                warnBanner.classList.add('hidden');
+            }
         }
 
         function saveQuickLog() {
@@ -1468,11 +1646,27 @@
                 }).join('');
             }
 
-            setTimeout(() => {
-                const sheet = document.getElementById('historySheet');
-                sheet.classList.remove('sheet-closed');
-                sheet.classList.add('sheet-open');
-            }, 150);
+            // Populate Finished Books Archive shelf
+            const archiveSection = document.getElementById('histArchiveSection');
+            const archiveList = document.getElementById('histArchiveList');
+            const finished = s.finishedBooks || [];
+            if (archiveSection && archiveList) {
+                if (finished.length > 0) {
+                    archiveSection.classList.remove('hidden');
+                    archiveList.innerHTML = [...finished].reverse().map(b => `
+                        <div class="bg-green-50 border border-green-100 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-800 truncate pr-2">${escapeHtml(b.title)}</span>
+                            <span class="shrink-0 font-semibold text-ios-green">${b.totalPages} pgs</span>
+                        </div>
+                    `).join('');
+                } else {
+                    archiveSection.classList.add('hidden');
+                }
+            }
+
+            const sheet = document.getElementById('historySheet');
+            sheet.classList.remove('sheet-closed');
+            sheet.classList.add('sheet-open');
         }
 
         function closeHistory() {
@@ -1481,39 +1675,22 @@
             sheet.classList.add('sheet-closed');
         }
 
-        // ==========================================
-        // SETTINGS, CSV EXPORT & RESET
-        // ==========================================
-        function updateSettingsPreview() {
-            document.getElementById('jumpThresholdValue').textContent = `${document.getElementById('jumpThresholdSlider').value} pgs`;
-            document.getElementById('lowDaysValue').textContent = `${document.getElementById('lowDaysSlider').value} days`;
-        }
-
-        function saveSettings() {
-            settings.jumpThreshold = parseInt(document.getElementById('jumpThresholdSlider').value, 10);
-            settings.lowDays = parseInt(document.getElementById('lowDaysSlider').value, 10);
-            const sheetInput = document.getElementById('sheetUrlInput');
-            if (sheetInput) settings.sheetUrl = sheetInput.value.trim();
-            try {
-                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            } catch (e) {}
-            renderRoster();
-            showToast('Settings saved');
-        }
-
-        function exportToCSV() {
-            const headers = ['Period', 'Student Name', 'Book Title', 'ISBN', 'Total Pages', 'Current Page', 'Log Date', 'Log Page', 'Pages Delta', 'Note'];
-            const rows = [headers.join(',')];
-
+        function exportCsv() {
+            const rows = [['Period', 'Student', 'Book Title', 'ISBN', 'Total Pages', 'Timestamp', 'Page', 'Delta', 'Note']];
             students.forEach(s => {
-                const safe = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-                if (!s.logs || s.logs.length === 0) {
-                    rows.push([safe(s.period), safe(s.name), safe(s.bookTitle), safe(s.isbn), s.totalPages, s.currentPage, '', '', '', ''].join(','));
-                } else {
-                    s.logs.forEach(log => {
-                        rows.push([safe(s.period), safe(s.name), safe(s.bookTitle), safe(s.isbn), s.totalPages, s.currentPage, safe(log.timestamp), log.page, log.delta, safe(log.note)].join(','));
-                    });
-                }
+                (s.logs || []).forEach(log => {
+                    rows.push([
+                        s.period,
+                        `"${String(s.name).replace(/"/g, '""')}"`,
+                        `"${String(s.bookTitle).replace(/"/g, '""')}"`,
+                        s.isbn || '',
+                        s.totalPages,
+                        log.timestamp,
+                        log.page,
+                        log.delta,
+                        `"${String(log.note || '').replace(/"/g, '""')}"`
+                    ]);
+                });
             });
 
             const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
