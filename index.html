@@ -15,6 +15,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- HTML5-QRCode Library for Real Camera ISBN Barcode Scanning -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -385,13 +387,18 @@
                                class="w-full px-3 py-2 bg-white rounded-xl text-xs font-mono border border-purple-200 outline-none focus:border-ios-purple">
                         
                         <!-- Simulated Camera Viewfinder -->
-                        <div id="scannerDemoBox" class="hidden relative bg-slate-900 rounded-xl h-28 overflow-hidden flex flex-col items-center justify-center text-white">
-                            <div class="absolute inset-x-4 h-0.5 bg-red-500 shadow-[0_0_8px_#ef4444] animate-scan"></div>
-                            <i class="fa-solid fa-barcode text-4xl opacity-40 mb-1"></i>
-                            <p class="text-[11px] text-slate-300 font-medium">Simulating camera barcode scan...</p>
-                            <button type="button" onclick="simulateIsbnResult()" class="mt-2 bg-white text-slate-900 text-[11px] font-bold px-3 py-1 rounded-full active:scale-95">
-                                Tap to Capture Sample Book
-                            </button>
+                        <div id="scannerDemoBox" class="hidden relative bg-slate-900 rounded-xl overflow-hidden text-white p-2 space-y-2">
+                            <div id="isbnReader" class="w-full rounded-lg overflow-hidden bg-black min-h-[160px] flex items-center justify-center">
+                                <p id="scannerStatusText" class="text-[11px] text-slate-300 font-medium px-3 text-center">Starting camera...</p>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 px-1">
+                                <button type="button" onclick="simulateIsbnResult()" class="flex-1 bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg active:scale-95 transition-transform">
+                                    Use Sample Book
+                                </button>
+                                <button type="button" onclick="stopScanner()" class="bg-red-500/80 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg active:scale-95 transition-transform">
+                                    Close
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -1145,11 +1152,15 @@
             document.getElementById('smCurrentPage').value = '0';
             document.getElementById('smDailyGoal').value = '20';
             document.getElementById('smDeleteBtn').classList.add('hidden');
-            document.getElementById('scannerDemoBox').classList.toggle('hidden', !showScanner);
+            stopScanner();
 
             const sheet = document.getElementById('studentModalSheet');
             sheet.classList.remove('sheet-closed');
             sheet.classList.add('sheet-open');
+
+            if (showScanner) {
+                setTimeout(() => toggleScannerDemo(), 250);
+            }
         }
 
         function openEditFromQuickLog() {
@@ -1178,21 +1189,96 @@
         }
 
         function closeStudentModal() {
+            stopScanner();
             const sheet = document.getElementById('studentModalSheet');
             sheet.classList.remove('sheet-open');
             sheet.classList.add('sheet-closed');
         }
 
-        function toggleScannerDemo() {
-            document.getElementById('scannerDemoBox').classList.toggle('hidden');
+        // ==========================================
+        // REAL CAMERA ISBN SCANNER + BOOK LOOKUP
+        // ==========================================
+        let html5QrScanner = null;
+        let isScannerRunning = false;
+
+        async function toggleScannerDemo() {
+            const box = document.getElementById('scannerDemoBox');
+            if (!box.classList.contains('hidden')) {
+                stopScanner();
+                return;
+            }
+            box.classList.remove('hidden');
+            startCameraScanner();
+        }
+
+        async function startCameraScanner() {
+            const statusEl = document.getElementById('scannerStatusText');
+            if (typeof Html5Qrcode === 'undefined') {
+                if (statusEl) statusEl.textContent = 'Scanner library unavailable offline. Tap "Use Sample Book".';
+                return;
+            }
+            try {
+                if (!html5QrScanner) {
+                    html5QrScanner = new Html5Qrcode('isbnReader');
+                }
+                isScannerRunning = true;
+                await html5QrScanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 220, height: 110 } },
+                    onIsbnScanned,
+                    () => {} // ignore per-frame scan misses
+                );
+            } catch (err) {
+                isScannerRunning = false;
+                const readerEl = document.getElementById('isbnReader');
+                if (readerEl) {
+                    readerEl.innerHTML = `<p class="text-[11px] text-slate-300 font-medium px-3 py-6 text-center">Camera blocked or unavailable. You can still type an ISBN or tap <strong>Use Sample Book</strong>.</p>`;
+                }
+            }
+        }
+
+        async function stopScanner() {
+            const box = document.getElementById('scannerDemoBox');
+            if (box) box.classList.add('hidden');
+            if (html5QrScanner && isScannerRunning) {
+                try {
+                    await html5QrScanner.stop();
+                } catch (e) {}
+                isScannerRunning = false;
+            }
+        }
+
+        async function onIsbnScanned(decodedText) {
+            const isbn = decodedText.replace(/[^0-9X]/gi, '');
+            if (isbn.length < 10) return;
+
+            document.getElementById('smIsbn').value = isbn;
+            await stopScanner();
+            showToast(`Looking up ISBN ${isbn}...`);
+
+            // Look up title & page count using Open Library API
+            try {
+                const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+                const data = await res.json();
+                const book = data[`ISBN:${isbn}`];
+                if (book) {
+                    if (book.title) document.getElementById('smBookTitle').value = book.title;
+                    if (book.number_of_pages) document.getElementById('smTotalPages').value = book.number_of_pages;
+                    showToast(`Found: ${book.title || isbn}`);
+                } else {
+                    showToast('ISBN scanned! Enter title & pages.', 'error');
+                }
+            } catch (e) {
+                showToast('ISBN scanned! Offline lookup skipped.');
+            }
         }
 
         function simulateIsbnResult() {
+            stopScanner();
             const sample = SAMPLE_ISBNS[Math.floor(Math.random() * SAMPLE_ISBNS.length)];
             document.getElementById('smIsbn').value = sample.isbn;
             document.getElementById('smBookTitle').value = sample.title;
             document.getElementById('smTotalPages').value = sample.pages;
-            document.getElementById('scannerDemoBox').classList.add('hidden');
             showToast(`Scanned: ${sample.title}`);
         }
 
