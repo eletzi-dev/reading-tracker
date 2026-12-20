@@ -363,6 +363,14 @@
                     <button type="button" onclick="quickAddPages(10)" class="py-2.5 rounded-xl bg-ios-bg font-bold text-sm text-slate-700 active:bg-ios-lightGray active:scale-95 transition-all">+10 pgs</button>
                     <button type="button" onclick="quickAddPages(20)" class="py-2.5 rounded-xl bg-ios-bg font-bold text-sm text-slate-700 active:bg-ios-lightGray active:scale-95 transition-all">+20 pgs</button>
                     <button type="button" onclick="quickFinishBook()" class="py-2.5 rounded-xl bg-green-50 text-ios-green border border-green-200 font-bold text-sm active:scale-95 transition-all">Finished!</button>
+                </div>
+
+                <!-- Optional Quick Note -->
+                <div class="mb-4">
+                    <input id="qlNoteInput" type="text" placeholder="Optional quick note (e.g. focused, forgot book)..."
+                           class="w-full px-3.5 py-2.5 bg-ios-bg rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
+                </div>
+
                 <!-- Save Buttons -->
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="saveQuickLog(false)" class="w-full py-4 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5">
