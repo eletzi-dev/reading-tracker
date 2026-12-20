@@ -66,20 +66,21 @@
         }
         .sheet-panel {
             transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translate(-50%, 100%);
         }
         .sheet-open .sheet-backdrop {
             opacity: 1;
             pointer-events: auto;
         }
         .sheet-open .sheet-panel {
-            transform: translateY(0);
+            transform: translate(-50%, 0);
         }
         .sheet-closed .sheet-backdrop {
             opacity: 0;
             pointer-events: none;
         }
         .sheet-closed .sheet-panel {
-            transform: translateY(100%);
+            transform: translate(-50%, 100%);
         }
         /* Scanner line animation */
         @keyframes scanLine {
