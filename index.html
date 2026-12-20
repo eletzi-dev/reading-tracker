@@ -166,6 +166,23 @@
 
             <!-- View 3: Settings -->
             <section id="view-settings" class="hidden space-y-4">
+                <!-- Class Periods Manager -->
+                <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-ios-blue"></i> Class Periods
+                    </h2>
+                    <div id="settingsPeriodsList" class="space-y-2">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <input id="newPeriodInput" type="text" placeholder="e.g. Period 2 or Advisory"
+                               class="flex-1 px-3 py-2 bg-ios-bg rounded-xl text-sm font-medium outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
+                        <button type="button" onclick="addPeriod()" class="px-4 py-2 bg-ios-blue text-white font-bold text-xs rounded-xl active:scale-95 transition-transform">
+                            Add
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Alert Thresholds -->
                 <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-4">
                     <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -465,7 +482,9 @@
         // ==========================================
         const STORAGE_KEY = 'reading_tracker_data_v1';
         const SETTINGS_KEY = 'reading_tracker_settings_v1';
-        const PERIODS = ['Period 1', 'Period 3', 'Period 5'];
+        const PERIODS_KEY = 'reading_tracker_periods_v1';
+        const DEFAULT_PERIODS = ['Period 1', 'Period 3', 'Period 5'];
+        let PERIODS = [...DEFAULT_PERIODS];
 
         const SAMPLE_ISBNS = [
             { isbn: '9780439023481', title: 'The Hunger Games', pages: 374 },
@@ -597,12 +616,98 @@
                 students = rawStudents ? JSON.parse(rawStudents) : getInitialDemoData();
                 const rawSettings = localStorage.getItem(SETTINGS_KEY);
                 if (rawSettings) settings = { ...settings, ...JSON.parse(rawSettings) };
+                const rawPeriods = localStorage.getItem(PERIODS_KEY);
+                PERIODS = rawPeriods ? JSON.parse(rawPeriods) : [...DEFAULT_PERIODS];
+                if (!Array.isArray(PERIODS) || PERIODS.length === 0) PERIODS = [...DEFAULT_PERIODS];
+                if (!PERIODS.includes(currentPeriod)) currentPeriod = PERIODS[0];
             } catch (e) {
                 students = getInitialDemoData();
+                PERIODS = [...DEFAULT_PERIODS];
             }
             document.getElementById('jumpThresholdSlider').value = settings.jumpThreshold;
             document.getElementById('lowDaysSlider').value = settings.lowDays;
             updateSettingsPreview();
+            renderPeriodOptions();
+        }
+
+        function savePeriods() {
+            try {
+                localStorage.setItem(PERIODS_KEY, JSON.stringify(PERIODS));
+            } catch (e) {}
+            renderPeriodOptions();
+            renderSettingsPeriods();
+            renderRoster();
+        }
+
+        function renderPeriodOptions() {
+            const select = document.getElementById('smPeriod');
+            if (!select) return;
+            select.innerHTML = PERIODS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        }
+
+        function renderSettingsPeriods() {
+            const list = document.getElementById('settingsPeriodsList');
+            if (!list) return;
+            list.innerHTML = PERIODS.map((p, idx) => `
+                <div class="flex items-center gap-2">
+                    <input type="text" value="${escapeHtml(p)}" onchange="renamePeriod(${idx}, this.value)"
+                           class="flex-1 px-3 py-2 bg-ios-bg rounded-xl text-sm font-medium outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
+                    <button type="button" onclick="deletePeriod(${idx})" ${PERIODS.length <= 1 ? 'disabled' : ''}
+                            class="w-9 h-9 rounded-xl bg-red-50 text-ios-red flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30" title="Remove Period">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addPeriod() {
+            const input = document.getElementById('newPeriodInput');
+            const name = input.value.trim();
+            if (!name) return;
+            if (PERIODS.includes(name)) {
+                showToast('Period already exists', 'error');
+                return;
+            }
+            PERIODS.push(name);
+            input.value = '';
+            savePeriods();
+            showToast(`Added ${name}`);
+        }
+
+        function renamePeriod(idx, newNameRaw) {
+            const newName = newNameRaw.trim();
+            const oldName = PERIODS[idx];
+            if (!newName || newName === oldName) {
+                renderSettingsPeriods();
+                return;
+            }
+            if (PERIODS.includes(newName)) {
+                showToast('Name already in use', 'error');
+                renderSettingsPeriods();
+                return;
+            }
+            PERIODS[idx] = newName;
+            students.forEach(s => {
+                if (s.period === oldName) s.period = newName;
+            });
+            if (currentPeriod === oldName) currentPeriod = newName;
+            saveState();
+            savePeriods();
+            showToast('Period renamed');
+        }
+
+        function deletePeriod(idx) {
+            if (PERIODS.length <= 1) return;
+            const removed = PERIODS[idx];
+            const hasStudents = students.some(s => s.period === removed);
+            if (hasStudents) {
+                showToast('Move or delete students first', 'error');
+                return;
+            }
+            PERIODS.splice(idx, 1);
+            if (currentPeriod === removed) currentPeriod = PERIODS[0];
+            savePeriods();
+            showToast(`Removed ${removed}`);
         }
 
         function saveState() {
@@ -893,6 +998,7 @@
 
             if (tab === 'roster') renderRoster();
             if (tab === 'alerts') renderAlerts();
+            if (tab === 'settings') renderSettingsPeriods();
         }
 
         function selectPeriod(period) {
