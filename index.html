@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%235B63D3'/%3E%3Cstop offset='100%25' stop-color='%2333399A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M90 54 C74 44 52 44 38 52 L38 124 C52 116 74 116 90 126 Z' fill='%23FFF8EB'/%3E%3Cpath d='M90 54 C106 44 128 44 142 52 L142 124 C128 116 106 116 90 126 Z' fill='%23FFFDF9'/%3E%3Cpath d='M96 47 L110 47 L110 92 L103 85 L96 92 Z' fill='%23EF5A3C'/%3E%3C/svg%3E">
+    <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1179,6 +1179,58 @@
 
         window.addEventListener('DOMContentLoaded', function () {
             try {
+                // Generate a real 180x180 PNG for iOS Safari's apple-touch-icon
+                (function setAppleTouchIconPng() {
+                    const c = document.createElement('canvas');
+                    c.width = 180;
+                    c.height = 180;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) return;
+
+                    // Gradient background
+                    const grad = ctx.createLinearGradient(0, 0, 180, 180);
+                    grad.addColorStop(0, '#5B63D3');
+                    grad.addColorStop(1, '#33399A');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, 180, 180);
+
+                    // Left page
+                    ctx.fillStyle = '#FFF8EB';
+                    ctx.beginPath();
+                    ctx.moveTo(90, 54);
+                    ctx.bezierCurveTo(74, 44, 52, 44, 38, 52);
+                    ctx.lineTo(38, 124);
+                    ctx.bezierCurveTo(52, 116, 74, 116, 90, 126);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Right page
+                    ctx.fillStyle = '#FFFDF9';
+                    ctx.beginPath();
+                    ctx.moveTo(90, 54);
+                    ctx.bezierCurveTo(106, 44, 128, 44, 142, 52);
+                    ctx.lineTo(142, 124);
+                    ctx.bezierCurveTo(128, 116, 106, 116, 90, 126);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Red bookmark ribbon
+                    ctx.fillStyle = '#EF5A3C';
+                    ctx.beginPath();
+                    ctx.moveTo(96, 47);
+                    ctx.lineTo(110, 47);
+                    ctx.lineTo(110, 92);
+                    ctx.lineTo(103, 85);
+                    ctx.lineTo(96, 92);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const iconLink = document.getElementById('appleTouchIcon');
+                    if (iconLink) {
+                        iconLink.setAttribute('href', c.toDataURL('image/png'));
+                    }
+                })();
+
                 const rosterEl = document.getElementById('rosterList');
                 if (rosterEl) {
                     rosterEl.addEventListener('click', function (e) {
