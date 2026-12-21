@@ -781,9 +781,12 @@
             const student = state.students.find(s => s.id === studentId);
             if (!student) return;
             activeStudentKey = studentId;
+            const lastPage = Number(student.currentPage) || 0;
             document.getElementById('quickLogName').textContent = student.name;
-            document.getElementById('quickLogBook').textContent = `${student.book || 'No book'} • ${student.currentPage}/${student.totalPages} pages`;
-            document.getElementById('quickPageInput').value = student.currentPage || 0;
+            document.getElementById('quickLogBook').textContent = `${student.book || 'No book'} • ${lastPage}/${student.totalPages} pages`;
+            const pageInput = document.getElementById('quickPageInput');
+            pageInput.value = '';
+            pageInput.placeholder = String(lastPage);
             document.getElementById('quickNoteInput').value = '';
             const modal = document.getElementById('quickLogModal');
             modal.classList.remove('hidden');
@@ -813,7 +816,8 @@
             const student = state.students.find(s => s.id === activeStudentKey);
             if (!student) return;
             const prevPage = Number(student.currentPage) || 0;
-            const nextPage = Math.max(0, parseInt(document.getElementById('quickPageInput').value, 10) || 0);
+            const rawPage = document.getElementById('quickPageInput').value.trim();
+            const nextPage = rawPage === '' ? prevPage : Math.max(0, parseInt(rawPage, 10) || 0);
             const note = (document.getElementById('quickNoteInput').value || '').trim();
             const entry = { date: todayKey(), page: nextPage, delta: nextPage - prevPage, note };
             student.currentPage = nextPage;
