@@ -317,10 +317,16 @@
                 <input id="quickNoteInput" type="text" placeholder="Optional conference note..."
                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
             </div>
-            <button type="button" onclick="saveQuickLog()"
-                    class="w-full py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
-                Save Check-In
-            </button>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="saveQuickLog()"
+                        class="w-full py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
+                    Save Check-In
+                </button>
+                <button type="button" onclick="saveAndNextQuickLog()"
+                        class="w-full py-3 bg-ios-green text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
+                    Save &amp; Next
+                </button>
+            </div>
         </div>
     </div>
 
@@ -985,11 +991,11 @@
             // 3. Reading Pace Distribution
             const paceEl = document.getElementById('insightsPaceList');
             if (paceEl) {
+                const finishing = [];
                 const buckets = [
-                    { label: 'Finished / Finishing Soon', desc: '≤ 50 pgs left or complete', color: 'bg-ios-green', names: [] },
-                    { label: 'Steady Pace', desc: 'Avg 15+ pgs/log', color: 'bg-ios-blue', names: [] },
-                    { label: 'Slow Pace', desc: 'Avg 5–14 pgs/log', color: 'bg-ios-orange', names: [] },
-                    { label: 'Stalled / No Logs', desc: '< 5 pgs/log or no logs', color: 'bg-slate-400', names: [] }
+                    { label: 'Steady Pace', desc: 'Avg 15+ pgs/log', color: '#007AFF', names: [] },
+                    { label: 'Slow Pace', desc: 'Avg 5–14 pgs/log', color: '#FF9500', names: [] },
+                    { label: 'Stalled / No Logs', desc: '< 5 pgs/log or no logs', color: '#94A3B8', names: [] }
                 ];
 
                 state.students.forEach(s => {
@@ -998,32 +1004,70 @@
                     const remaining = total - current;
                     const habits = getStudentReadingHabits(s);
                     if (remaining <= 50) {
-                        buckets[0].names.push(s.name);
-                    } else if (habits.checkInCount === 0 || habits.avgPace < 5) {
-                        buckets[3].names.push(s.name);
-                    } else if (habits.avgPace >= 15) {
-                        buckets[1].names.push(s.name);
-                    } else {
+                        finishing.push(s.name);
+                    }
+                    if (habits.checkInCount === 0 || habits.avgPace < 5) {
                         buckets[2].names.push(s.name);
+                    } else if (habits.avgPace >= 15) {
+                        buckets[0].names.push(s.name);
+                    } else {
+                        buckets[1].names.push(s.name);
                     }
                 });
 
-                const maxCount = Math.max(1, ...buckets.map(b => b.names.length));
-                paceEl.innerHTML = buckets.map(b => {
-                    const pct = Math.round((b.names.length / maxCount) * 100);
-                    return `
-                        <div class="p-3 bg-slate-50 rounded-xl space-y-1.5">
-                            <div class="flex items-center justify-between text-xs font-bold">
-                                <span class="text-slate-800">${escapeHtml(b.label)} <span class="text-slate-400 font-medium">• ${escapeHtml(b.desc)}</span></span>
-                                <span class="text-slate-700">${b.names.length}</span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
-                                <div class="h-full ${b.color} rounded-full" style="width:${pct}%"></div>
-                            </div>
-                            ${b.names.length ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(b.names.join(', '))}</div>` : ''}
-                        </div>
-                    `;
+                const totalStudents = Math.max(1, state.students.length);
+                const outerR = 54;
+                const innerR = 38;
+                const outerCirc = 2 * Math.PI * outerR;
+                const innerCirc = 2 * Math.PI * innerR;
+                const finishPct = finishing.length / totalStudents;
+                const finishDash = finishPct * outerCirc;
+
+                let innerOffset = 0;
+                const innerArcs = buckets.map(b => {
+                    const len = (b.names.length / totalStudents) * innerCirc;
+                    const arc = len > 0
+                        ? `<circle cx="64" cy="64" r="${innerR}" fill="none" stroke="${b.color}" stroke-width="11" stroke-dasharray="${len} ${innerCirc}" stroke-dashoffset="${-innerOffset}" transform="rotate(-90 64 64)"/>`
+                        : '';
+                    innerOffset += len;
+                    return arc;
                 }).join('');
+
+                const legendRows = [
+                    { label: 'Finished / Finishing Soon', desc: 'Outer ring • ≤ 50 pgs left', color: '#34C759', names: finishing },
+                    ...buckets.map(b => ({ label: b.label, desc: `Inner ring • ${b.desc}`, color: b.color, names: b.names }))
+                ];
+
+                paceEl.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                        <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                            <svg class="w-32 h-32" viewBox="0 0 128 128" aria-label="Reading Pace Distribution Circle Chart">
+                                <circle cx="64" cy="64" r="${outerR}" fill="none" stroke="#DCFCE7" stroke-width="7"/>
+                                ${finishDash > 0 ? `<circle cx="64" cy="64" r="${outerR}" fill="none" stroke="#34C759" stroke-width="7" stroke-linecap="round" stroke-dasharray="${finishDash} ${outerCirc}" transform="rotate(-90 64 64)"/>` : ''}
+                                <circle cx="64" cy="64" r="${innerR}" fill="none" stroke="#F1F5F9" stroke-width="11"/>
+                                ${innerArcs}
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                                <span class="text-lg font-extrabold text-slate-900 leading-none">${finishing.length}</span>
+                                <span class="text-[9px] font-bold uppercase tracking-wide text-green-700 mt-0.5">Finishing</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 w-full space-y-2">
+                            ${legendRows.map(r => `
+                                <div class="p-2.5 bg-slate-50 rounded-xl space-y-0.5">
+                                    <div class="flex items-center justify-between text-xs font-bold">
+                                        <span class="flex items-center gap-2 text-slate-800">
+                                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span>
+                                            <span>${escapeHtml(r.label)}</span>
+                                        </span>
+                                        <span class="text-slate-700">${r.names.length}</span>
+                                    </div>
+                                    <div class="text-[10px] text-slate-500 pl-4.5">${escapeHtml(r.desc)}${r.names.length ? ` • ${escapeHtml(r.names.join(', '))}` : ''}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
             }
 
             // 5. Books in Rotation (selected period, fallback to all students)
@@ -1148,6 +1192,24 @@
             renderRoster();
             updateAlertBadge();
             showToast('Check-in saved');
+        }
+
+        function saveAndNextQuickLog() {
+            const currentId = activeStudentKey;
+            const student = state.students.find(s => s.id === currentId);
+            if (!student) return;
+
+            const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
+            const currentIdx = periodStudents.findIndex(s => s.id === currentId);
+            const nextStudent = currentIdx >= 0 && currentIdx + 1 < periodStudents.length
+                ? periodStudents[currentIdx + 1]
+                : null;
+
+            saveQuickLog();
+
+            if (nextStudent) {
+                openQuickLog(nextStudent.id);
+            }
         }
 
         function populatePeriodSelect(selectedValue) {
