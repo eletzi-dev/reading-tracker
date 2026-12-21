@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
-    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c-16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c-16 0-32 4-44 14'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -356,6 +356,48 @@
             const day = String(d.getDate()).padStart(2, '0');
             return `${year}-${month}-${day}`;
         }
+
+        // Generate a 180x180 PNG apple-touch-icon so iOS Safari accepts it for Add to Home Screen
+        (function initAppleTouchIcon() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 180;
+                canvas.height = 180;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                // Blue rounded background
+                ctx.fillStyle = '#007AFF';
+                ctx.fillRect(0, 0, 180, 180);
+
+                // White open book icon
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                ctx.beginPath();
+                ctx.moveTo(90, 54);
+                ctx.lineTo(90, 134);
+                ctx.moveTo(90, 54);
+                ctx.bezierCurveTo(78, 44, 62, 40, 46, 40);
+                ctx.lineTo(46, 120);
+                ctx.bezierCurveTo(62, 120, 78, 124, 90, 134);
+                ctx.moveTo(90, 54);
+                ctx.bezierCurveTo(102, 44, 118, 40, 134, 40);
+                ctx.lineTo(134, 120);
+                ctx.bezierCurveTo(118, 120, 102, 124, 90, 134);
+                ctx.stroke();
+
+                const pngUrl = canvas.toDataURL('image/png');
+                const link = document.getElementById('appleTouchIconLink');
+                if (link && pngUrl) {
+                    link.href = pngUrl;
+                }
+            } catch (err) {
+                console.error('Apple touch icon generation error:', err);
+            }
+        })();
 
         const defaultState = {
             classes: ['Period 4', 'Period 5', 'Period 6', 'Period 9'],
@@ -1017,15 +1059,18 @@
                     const resolvePeriod = (rawPeriod) => {
                         const val = String(rawPeriod || '').trim();
                         if (!val) return classes[0] || 'Period 4';
-                        if (classes.includes(val)) return val;
+                        const exact = classes.find(c => c.toLowerCase() === val.toLowerCase());
+                        if (exact) return exact;
                         if (classMap.has(val)) {
                             const mapped = classMap.get(val);
-                            if (classes.includes(mapped)) return mapped;
+                            const mappedExact = classes.find(c => c.toLowerCase() === mapped.toLowerCase());
+                            return mappedExact || mapped;
                         }
-                        const compactMatch = val.match(/^P(\d+)$/i);
+                        const compactMatch = val.match(/^P(?:eriod)?\s*[-_:]?\s*(\d+)$/i);
                         if (compactMatch) {
                             const candidate = `Period ${compactMatch[1]}`;
-                            if (classes.includes(candidate)) return candidate;
+                            const candidateExact = classes.find(c => c.toLowerCase() === candidate.toLowerCase());
+                            return candidateExact || candidate;
                         }
                         return val;
                     };
@@ -1041,7 +1086,7 @@
                         .map((s, i) => ({
                             id: String(s.id || `s_${Date.now()}_${i}`),
                             name: String(s.name || 'Student').trim(),
-                            period: resolvePeriod(s.period),
+                            period: resolvePeriod(s.period ?? s.className ?? s.classId ?? s.periodId),
                             book: String(s.book || s.bookTitle || '').trim(),
                             currentPage: Math.max(0, Number(s.currentPage) || 0),
                             totalPages: Math.max(1, Number(s.totalPages) || 250),
@@ -1049,13 +1094,21 @@
                             logs: Array.isArray(s.logs) ? s.logs : []
                         }));
 
+                    // Ensure every restored student's period exists in classes so none are hidden
+                    const finalClasses = classes.slice();
+                    normalizedStudents.forEach(s => {
+                        if (s.period && !finalClasses.some(c => c.toLowerCase() === s.period.toLowerCase())) {
+                            finalClasses.push(s.period);
+                        }
+                    });
+
                     const resolvedSelected = resolvePeriod(parsed.selectedPeriod);
-                    const selectedPeriod = classes.includes(resolvedSelected)
+                    const selectedPeriod = finalClasses.includes(resolvedSelected)
                         ? resolvedSelected
-                        : classes[0];
+                        : (normalizedStudents[0]?.period || finalClasses[0]);
 
                     state = {
-                        classes,
+                        classes: finalClasses,
                         selectedPeriod,
                         settings: mergedSettings,
                         students: normalizedStudents
