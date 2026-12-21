@@ -195,6 +195,23 @@
                     Save Google Sheet URL
                 </button>
             </div>
+
+            <!-- Backup & Restore (This Phone) -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Backup &amp; Restore</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Save a backup file of your students, logs, and classes to this phone, or restore from a saved file.</p>
+                </div>
+                <button type="button" onclick="exportBackupData()"
+                        class="w-full py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl shadow-sm active:scale-[0.99] transition">
+                    Save Data (Download Backup)
+                </button>
+                <label class="block w-full py-2.5 bg-slate-100 text-slate-800 text-xs font-bold rounded-xl text-center border border-slate-200 cursor-pointer active:scale-[0.99] transition">
+                    Restore Data from This Phone
+                    <input id="restoreFileInput" type="file" accept=".json,application/json" onchange="importBackupData(event)" class="hidden">
+                </label>
+                <p id="backupStatusText" class="text-[11px] font-medium text-slate-500 text-center hidden"></p>
+            </div>
         </section>
     </main>
 
@@ -487,6 +504,79 @@
             settings.sheetWebhookUrl = url;
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
             showToast(url ? 'Google Sheet URL saved' : 'Google Sheet sync disabled');
+        }
+
+        function exportBackupData() {
+            try {
+                const payload = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    students,
+                    settings
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const dateStamp = getTodayKey();
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `reading-tracker-backup-${dateStamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                const statusEl = document.getElementById('backupStatusText');
+                if (statusEl) {
+                    statusEl.textContent = `Backup saved (${dateStamp})`;
+                    statusEl.className = 'text-[11px] font-semibold text-ios-green text-center';
+                    statusEl.classList.remove('hidden');
+                }
+                showToast('Backup file saved!');
+            } catch (err) {
+                console.error('Export error:', err);
+                showToast('Could not save backup file');
+            }
+        }
+
+        function importBackupData(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || !Array.isArray(data.students)) {
+                        showToast('Invalid backup file');
+                        return;
+                    }
+                    students = data.students;
+                    if (data.settings && typeof data.settings === 'object') {
+                        settings = Object.assign({}, defaultSettings, data.settings);
+                    }
+                    if (!Array.isArray(settings.classes) || settings.classes.length === 0) {
+                        settings.classes = JSON.parse(JSON.stringify(defaultSettings.classes));
+                    }
+                    saveState();
+                    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+                    currentPeriodFilter = settings.classes[0].id;
+                    loadSettingsUI();
+                    setPeriodFilter(currentPeriodFilter);
+
+                    const statusEl = document.getElementById('backupStatusText');
+                    if (statusEl) {
+                        statusEl.textContent = `Restored ${students.length} student${students.length === 1 ? '' : 's'}!`;
+                        statusEl.className = 'text-[11px] font-semibold text-ios-green text-center';
+                        statusEl.classList.remove('hidden');
+                    }
+                    showToast('Data restored from backup!');
+                } catch (err) {
+                    console.error('Import error:', err);
+                    showToast('Could not read backup file');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
         }
 
         function syncLogToGoogleSheet(payload) {
