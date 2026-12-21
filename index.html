@@ -1,5 +1,1116 @@
 <!DOCTYPE html>
+<html lang="en"><!DOCTYPE html>
 <html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Independent Reading Tracker</title>
+
+    <!-- iPhone Home Screen Book Icon & Standalone Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Reading">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%235B63D3'/%3E%3Cstop offset='100%25' stop-color='%2333399A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M90 54 C74 44 52 44 38 52 L38 124 C52 116 74 116 90 126 Z' fill='%23FFF8EB'/%3E%3Cpath d='M90 54 C106 44 128 44 142 52 L142 124 C128 116 106 116 90 126 Z' fill='%23FFFDF9'/%3E%3Cpath d='M96 47 L110 47 L110 92 L103 85 L96 92 Z' fill='%23EF5A3C'/%3E%3C/svg%3E">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        ios: {
+                            bg: '#F2F2F7',
+                            card: '#FFFFFF',
+                            blue: '#007AFF',
+                            green: '#34C759',
+                            orange: '#FF9500',
+                            red: '#FF3B30',
+                            gray: '#8E8E93'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F2F2F7;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .sheet-open {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .sheet-closed {
+            opacity: 0;
+            transform: translateY(100%);
+        }
+        .sheet-transition {
+            transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="text-slate-900 pb-24">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+        <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+            <div>
+                <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Reading Tracker</h1>
+                <p class="text-[11px] font-medium text-slate-500">Independent Reading Conferences</p>
+            </div>
+            <button onclick="openAddStudentModal()"
+                    class="px-3.5 py-2 bg-ios-blue text-white text-xs font-bold rounded-full shadow-sm active:scale-95 transition">
+                + Student
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+        <!-- ROSTER TAB -->
+        <section id="tab-roster" class="space-y-4">
+            <!-- Class Weekly Goal Progress -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Class Weekly Goal Progress</span>
+                    <span id="classGoalPct" class="text-sm font-extrabold text-ios-blue">0%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="classGoalBar" class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span id="classGoalPages">0 / 0 pgs this week</span>
+                    <span id="classGoalTarget">Goal: 50 pgs/student/wk</span>
+                </div>
+            </div>
+
+            <!-- Period Selector Pills (Dynamic, Ordered) -->
+            <div id="periodPillsContainer" class="flex flex-wrap gap-2"></div>
+
+            <!-- Class Complete Banner -->
+            <div id="classCompleteBanner" class="hidden bg-green-50 border border-green-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                <div class="text-xs font-bold text-green-800" id="classCompleteText">All done! You've finished this class 🎉</div>
+                <button onclick="document.getElementById('classCompleteBanner').classList.add('hidden')" class="text-xs font-bold text-green-700 px-2 py-1 rounded-lg bg-green-100">Dismiss</button>
+            </div>
+
+            <!-- Student Roster List -->
+            <div id="rosterList" class="space-y-3"></div>
+        </section>
+
+        <!-- ALERTS TAB -->
+        <section id="tab-alerts" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900">Action Needed</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Students with low progress, big jumps, or unusual reading patterns.</p>
+            </div>
+            <div id="alertsList" class="space-y-3"></div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section id="tab-settings" class="hidden space-y-4">
+            <!-- Manage Classes (Add, Remove, Rename, Drag to Reorder) -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Manage Classes</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Add, remove, rename, or drag the ⋮⋮ handle to reorder classes.</p>
+                </div>
+                <div id="classManagerList" class="space-y-2"></div>
+                <div class="flex gap-2 pt-1">
+                    <input id="newClassNameInput" type="text" placeholder="New class name (e.g. Period 4)"
+                           class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                    <button onclick="addNewClass()"
+                            class="px-4 py-2 bg-ios-blue text-white text-xs font-bold rounded-xl shadow-sm active:scale-95 transition whitespace-nowrap">
+                        + Add
+                    </button>
+                </div>
+                <button onclick="saveClassManager()"
+                        class="w-full py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl shadow-sm active:scale-[0.99] transition">
+                    Save Class Changes
+                </button>
+            </div>
+
+            <!-- Alert Thresholds & Weekly Goal -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <h2 class="text-sm font-bold text-slate-900">Goals & Alert Thresholds</h2>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Weekly Goal (pages/student/week)</label>
+                        <input id="weeklyGoalInput" type="number" min="1" value="50"
+                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Big Jump Threshold (pages/check)</label>
+                        <input id="jumpThresholdInput" type="number" min="1" value="5"
+                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Low Progress Alert (days since last check)</label>
+                        <input id="lowDaysInput" type="number" min="1" value="3"
+                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                </div>
+                <button onclick="saveSettings()"
+                        class="w-full py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl active:scale-[0.99] transition">
+                    Save Settings
+                </button>
+            </div>
+
+            <!-- Bulk Add Students -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Bulk Add Students</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Paste one student name per line to add them quickly.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Assign to Class</label>
+                    <select id="bulkPeriodSelect"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                        <option value="P1">Period 1</option>
+                        <option value="P2">Period 2</option>
+                        <option value="P3">Period 3</option>
+                    </select>
+                </div>
+                <textarea id="bulkNamesInput" rows="4" placeholder="Alex Rivera&#10;Jordan Kim&#10;Maya Patel"
+                          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40"></textarea>
+                <button onclick="bulkAddStudents()"
+                        class="w-full py-2.5 bg-ios-green text-white text-xs font-bold rounded-xl shadow-sm active:scale-[0.99] transition">
+                    Add Students to Roster
+                </button>
+            </div>
+
+            <!-- Google Sheet Sync (Apps Script Web App URL) -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Google Sheet Sync</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Paste your Google Apps Script Web App URL to automatically append check-ins to your sheet.</p>
+                </div>
+                <input id="sheetWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                <button onclick="saveSheetWebhook()"
+                        class="w-full py-2.5 bg-ios-blue text-white text-xs font-bold rounded-xl shadow-sm active:scale-[0.99] transition">
+                    Save Google Sheet URL
+                </button>
+                <button onclick="sendTestRowToSheet()"
+                        class="w-full py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl active:scale-[0.99] transition">
+                    Send Test Row
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-md border-t border-slate-200/80">
+        <div class="max-w-lg mx-auto grid grid-cols-3">
+            <button id="nav-roster" onclick="switchTab('roster')"
+                    class="py-3 flex flex-col items-center gap-0.5 text-ios-blue">
+                <span class="text-lg leading-none">📚</span>
+                <span class="text-[10px] font-bold">Roster</span>
+            </button>
+            <button id="nav-alerts" onclick="switchTab('alerts')"
+                    class="py-3 flex flex-col items-center gap-0.5 text-slate-400 relative">
+                <span class="text-lg leading-none">🔔</span>
+                <span class="text-[10px] font-bold">Alerts</span>
+                <span id="alertBadge" class="hidden absolute top-2 right-[32%] min-w-[16px] h-4 px-1 bg-ios-red text-white text-[9px] font-bold rounded-full flex items-center justify-center">0</span>
+            </button>
+            <button id="nav-settings" onclick="switchTab('settings')"
+                    class="py-3 flex flex-col items-center gap-0.5 text-slate-400">
+                <span class="text-lg leading-none">⚙️</span>
+                <span class="text-[10px] font-bold">Settings</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- QUICK LOG BOTTOM SHEET (Centered) -->
+    <div id="quickLogSheet" onclick="if(event.target===this) closeQuickLog()"
+         class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end justify-center p-0 sm:p-4 sheet-closed pointer-events-none sheet-transition">
+        <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 id="qlStudentName" class="text-base font-extrabold text-slate-900">Student Name</h2>
+                    <p id="qlBookInfo" class="text-xs font-medium text-slate-500">Book Title • 0 / 200 pgs</p>
+                </div>
+                <button onclick="openEditFromQuickLog()"
+                        class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">
+                    Edit
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 items-center">
+                <div class="col-span-2">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Current Page</label>
+                    <input id="qlPageInput" type="number" min="0" inputmode="numeric"
+                           oninput="updateQuickLogDelta()"
+                           placeholder="Enter page"
+                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                </div>
+                <div id="qlDeltaBox" class="bg-slate-50 rounded-2xl p-3 text-center border border-slate-100">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase">Change</div>
+                    <div id="qlDeltaText" class="text-2xl font-bold text-slate-400">—</div>
+                </div>
+            </div>
+
+            <div id="qlWarnBanner" class="hidden bg-orange-50 border border-orange-200 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-orange-800">
+                <span id="qlWarnText"></span>
+            </div>
+
+            <!-- Quick Conference Note Buttons -->
+            <div class="space-y-2">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="setQuickNote('Distracted')"
+                            class="px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-full active:scale-95 transition">
+                        Distracted
+                    </button>
+                    <button type="button" onclick="setQuickNote('Forgot book')"
+                            class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-full active:scale-95 transition">
+                        Forgot book
+                    </button>
+                    <button type="button" onclick="setQuickNote('Excellent!')"
+                            class="px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-bold rounded-full active:scale-95 transition">
+                        Excellent!
+                    </button>
+                    <button type="button" onclick="markAbsentAndNext()"
+                            class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-full active:scale-95 transition">
+                        Absent →
+                    </button>
+                </div>
+                <input id="qlNoteInput" type="text" placeholder="Optional conference note..."
+                       class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="saveQuickLog(false)"
+                        class="py-3 bg-slate-900 text-white text-sm font-bold rounded-2xl active:scale-[0.98] transition">
+                    Save
+                </button>
+                <button onclick="saveQuickLog(true)"
+                        class="py-3 bg-ios-blue text-white text-sm font-bold rounded-2xl active:scale-[0.98] transition">
+                    Save &amp; Next
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="openHistoryFromQuickLog()"
+                        class="py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">
+                    History
+                </button>
+                <button onclick="closeQuickLog()"
+                        class="py-2 bg-slate-100 text-slate-500 text-xs font-bold rounded-xl">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY BOTTOM SHEET (Centered) -->
+    <div id="historySheet" onclick="if(event.target===this) closeHistorySheet()"
+         class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end justify-center p-0 sm:p-4 sheet-closed pointer-events-none sheet-transition">
+        <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[80vh] flex flex-col">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 id="histStudentName" class="text-base font-extrabold text-slate-900">Reading History</h2>
+                    <p id="histBookInfo" class="text-xs text-slate-500"></p>
+                </div>
+                <button onclick="closeHistorySheet()" class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Done</button>
+            </div>
+            <div id="historyList" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT STUDENT BOTTOM SHEET (Centered) -->
+    <div id="editSheet" onclick="if(event.target===this) closeEditSheet()"
+         class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end justify-center p-0 sm:p-4 sheet-closed pointer-events-none sheet-transition">
+        <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <div class="flex items-center justify-between">
+                <h2 id="editSheetTitle" class="text-base font-extrabold text-slate-900">Edit Student</h2>
+                <button onclick="closeEditSheet()" class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Cancel</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Student Name</label>
+                    <input id="editNameInput" type="text" placeholder="Full Name"
+                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Period</label>
+                    <select id="editPeriodInput"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                        <option value="P1">Period 1</option>
+                        <option value="P2">Period 2</option>
+                        <option value="P3">Period 3</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Book Title</label>
+                    <input id="editBookInput" type="text" placeholder="Book Title"
+                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Current Page</label>
+                        <input id="editPageInput" type="number" min="0" value="0"
+                               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Pages</label>
+                        <input id="editTotalPagesInput" type="number" min="1" value="250"
+                               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button id="deleteStudentBtn" onclick="deleteActiveStudent()"
+                        class="hidden px-4 py-3 bg-red-50 text-ios-red text-xs font-bold rounded-2xl">
+                    Delete
+                </button>
+                <button onclick="saveStudentEdit()"
+                        class="flex-1 py-3 bg-ios-blue text-white text-sm font-bold rounded-2xl">
+                    Save Student
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+    <script>
+        const STORAGE_KEY = 'reading_tracker_students_v3';
+        const SETTINGS_KEY = 'reading_tracker_settings_v3';
+
+        const defaultStudents = [
+            {
+                name: 'Maya Chen', period: 'P1', bookTitle: 'The Hate U Give',
+                currentPage: 112, totalPages: 464,
+                lastCheck: new Date(Date.now() - 1 * 86400000).toISOString(),
+                logs: [
+                    { date: new Date(Date.now() - 5 * 86400000).toISOString(), page: 68, delta: 24, note: 'Focused reading' },
+                    { date: new Date(Date.now() - 1 * 86400000).toISOString(), page: 112, delta: 44, note: 'Excellent!' }
+                ]
+            },
+            {
+                name: 'Marcus Johnson', period: 'P1', bookTitle: 'Long Way Down',
+                currentPage: 45, totalPages: 320,
+                lastCheck: new Date(Date.now() - 4 * 86400000).toISOString(),
+                logs: [
+                    { date: new Date(Date.now() - 4 * 86400000).toISOString(), page: 45, delta: 12, note: 'Distracted' }
+                ]
+            },
+            {
+                name: 'Sofia Rodriguez', period: 'P2', bookTitle: 'Refugee',
+                currentPage: 180, totalPages: 352,
+                lastCheck: new Date(Date.now() - 2 * 86400000).toISOString(),
+                logs: [
+                    { date: new Date(Date.now() - 2 * 86400000).toISOString(), page: 180, delta: 30, note: 'Great summary' }
+                ]
+            },
+            {
+                name: 'Liam O\'Connor', period: 'P3', bookTitle: 'Hatchet',
+                currentPage: 90, totalPages: 195,
+                lastCheck: new Date(Date.now() - 1 * 86400000).toISOString(),
+                logs: [
+                    { date: new Date(Date.now() - 1 * 86400000).toISOString(), page: 90, delta: 18, note: '' }
+                ]
+            }
+        ];
+
+        const defaultSettings = {
+            weeklyGoal: 50,
+            jumpThreshold: 5,
+            lowDays: 3,
+            sheetWebhookUrl: 'https://script.google.com/macros/s/AKfycbw_Bcp5WENUPStZ9rkSdSwOQ52mWaULdgMOtjC0Eu7coi5Xz5sq15Kvj1Xn7KA5zr2-/exec',
+            classes: [
+                { id: 'P1', name: 'Period 1' },
+                { id: 'P2', name: 'Period 2' },
+                { id: 'P3', name: 'Period 3' }
+            ]
+        };
+
+        let students = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || JSON.parse(JSON.stringify(defaultStudents));
+        let settings = Object.assign({}, defaultSettings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+        if (!settings.sheetWebhookUrl) {
+            settings.sheetWebhookUrl = defaultSettings.sheetWebhookUrl;
+        }
+        if (!Array.isArray(settings.classes) || settings.classes.length === 0) {
+            if (settings.periodNames) {
+                settings.classes = Object.keys(settings.periodNames).map(id => ({ id, name: settings.periodNames[id] }));
+            } else {
+                settings.classes = JSON.parse(JSON.stringify(defaultSettings.classes));
+            }
+        }
+
+        let currentPeriodFilter = settings.classes[0].id;
+        let activeStudentKey = null;
+        let editingStudentKey = null;
+        let draggedClassIndex = null;
+        const COMPLETE_KEY = 'reading_tracker_class_complete_date_v1';
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function scheduleMidnightReset() {
+            const now = new Date();
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 50);
+            const msUntilMidnight = midnight.getTime() - now.getTime();
+            clearTimeout(window._midnightResetTimer);
+            window._midnightResetTimer = setTimeout(() => {
+                localStorage.removeItem(COMPLETE_KEY);
+                const banner = document.getElementById('classCompleteBanner');
+                if (banner) banner.classList.add('hidden');
+                scheduleMidnightReset();
+            }, msUntilMidnight);
+        }
+
+        function getPeriodLabel(code) {
+            const cls = (settings.classes || []).find(c => c.id === code);
+            return cls ? cls.name : code;
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+        }
+
+        function saveSettings() {
+            settings.weeklyGoal = parseInt(document.getElementById('weeklyGoalInput').value, 10) || 50;
+            settings.jumpThreshold = parseInt(document.getElementById('jumpThresholdInput').value, 10) || 5;
+            settings.lowDays = parseInt(document.getElementById('lowDaysInput').value, 10) || 3;
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            renderRoster();
+            showToast('Settings saved');
+        }
+
+        function saveSheetWebhook() {
+            const url = (document.getElementById('sheetWebhookInput').value || '').trim();
+            settings.sheetWebhookUrl = url;
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            showToast(url ? 'Google Sheet URL saved' : 'Google Sheet sync disabled');
+        }
+
+        function syncLogToGoogleSheet(payload) {
+            if (!settings.sheetWebhookUrl) return;
+            try {
+                fetch(settings.sheetWebhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(err => console.error('Sheet sync error:', err));
+            } catch (err) {
+                console.error('Sheet sync error:', err);
+            }
+        }
+
+        function sendTestRowToSheet() {
+            const inputUrl = (document.getElementById('sheetWebhookInput').value || '').trim();
+            if (inputUrl) {
+                settings.sheetWebhookUrl = inputUrl;
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            }
+            if (!settings.sheetWebhookUrl) {
+                showToast('Paste your Google Sheet URL first');
+                return;
+            }
+            syncLogToGoogleSheet({
+                timestamp: new Date().toISOString(),
+                period: getPeriodLabel(currentPeriodFilter),
+                student: 'Test Student',
+                bookTitle: 'Test Book',
+                page: 10,
+                delta: 10,
+                totalPages: 200,
+                note: 'Test connection from Reading Tracker'
+            });
+            showToast('Test row sent! Check your Google Sheet.');
+        }
+
+        function loadSettingsUI() {
+            document.getElementById('weeklyGoalInput').value = settings.weeklyGoal || 50;
+            document.getElementById('jumpThresholdInput').value = settings.jumpThreshold || 5;
+            document.getElementById('lowDaysInput').value = settings.lowDays || 3;
+            const webhookInput = document.getElementById('sheetWebhookInput');
+            if (webhookInput) webhookInput.value = settings.sheetWebhookUrl || '';
+            renderClassManager();
+            applyPeriodLabelsUI();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        function findStudent(name, period) {
+            return students.find(s => s.name === name && s.period === period) || null;
+        }
+
+        function getFilteredStudents() {
+            return students.filter(s => s.period === currentPeriodFilter);
+        }
+
+        function escapeJs(str) {
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function switchTab(tab) {
+            ['roster', 'alerts', 'settings'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tab);
+                if (nav) {
+                    nav.classList.toggle('text-ios-blue', t === tab);
+                    nav.classList.toggle('text-slate-400', t !== tab);
+                }
+            });
+            if (tab === 'alerts') renderAlerts();
+            if (tab === 'settings') loadSettingsUI();
+            if (tab === 'roster') renderRoster();
+        }
+
+        function applyPeriodLabelsUI() {
+            const pillsContainer = document.getElementById('periodPillsContainer');
+            if (pillsContainer) {
+                pillsContainer.innerHTML = settings.classes.map(c => {
+                    const active = c.id === currentPeriodFilter;
+                    return `<button type="button" onclick="setPeriodFilter('${escapeJs(c.id)}')"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold transition active:scale-95 ${
+                            active
+                                ? 'bg-ios-blue text-white shadow-sm'
+                                : 'bg-white text-slate-600 border border-slate-200'
+                        }">${c.name}</button>`;
+                }).join('');
+            }
+
+            ['bulkPeriodSelect', 'editPeriodInput'].forEach(selId => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                const prev = sel.value;
+                sel.innerHTML = settings.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                if (settings.classes.some(c => c.id === prev)) sel.value = prev;
+                else if (settings.classes.length) sel.value = settings.classes[0].id;
+            });
+        }
+
+        function setPeriodFilter(periodId) {
+            if (!settings.classes.some(c => c.id === periodId) && settings.classes.length > 0) {
+                periodId = settings.classes[0].id;
+            }
+            currentPeriodFilter = periodId;
+            applyPeriodLabelsUI();
+
+            const banner = document.getElementById('classCompleteBanner');
+            const bannerText = document.getElementById('classCompleteText');
+            const savedComplete = JSON.parse(localStorage.getItem(COMPLETE_KEY) || 'null');
+            if (banner && bannerText) {
+                if (savedComplete && savedComplete.date === getTodayKey() && savedComplete.period === periodId) {
+                    bannerText.textContent = savedComplete.msg;
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            renderRoster();
+        }
+
+        function renderClassManager() {
+            const list = document.getElementById('classManagerList');
+            if (!list) return;
+            list.innerHTML = settings.classes.map((c, idx) => `
+                <div draggable="true"
+                     ondragstart="draggedClassIndex = ${idx}"
+                     ondragover="event.preventDefault()"
+                     ondrop="dropClass(${idx})"
+                     class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span class="cursor-grab text-slate-400 font-bold select-none">⋮⋮</span>
+                    <input type="text" value="${c.name.replace(/"/g, '&quot;')}"
+                           data-class-idx="${idx}"
+                           class="class-name-input flex-1 bg-transparent text-sm font-semibold text-slate-800 focus:outline-none">
+                    <button type="button" onclick="removeClass(${idx})"
+                            class="px-2 py-1 text-xs font-bold text-ios-red rounded-lg hover:bg-red-50">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function dropClass(targetIdx) {
+            if (draggedClassIndex === null || draggedClassIndex === targetIdx) return;
+            const moved = settings.classes.splice(draggedClassIndex, 1)[0];
+            settings.classes.splice(targetIdx, 0, moved);
+            draggedClassIndex = null;
+            renderClassManager();
+        }
+
+        function addNewClass() {
+            const input = document.getElementById('newClassNameInput');
+            const name = (input.value || '').trim();
+            if (!name) {
+                showToast('Enter a class name');
+                return;
+            }
+            const id = 'C' + Date.now().toString(36);
+            settings.classes.push({ id, name });
+            input.value = '';
+            renderClassManager();
+            showToast(`Added "${name}" — tap Save Class Changes`);
+        }
+
+        function removeClass(idx) {
+            if (settings.classes.length <= 1) {
+                showToast('You must keep at least 1 class');
+                return;
+            }
+            settings.classes.splice(idx, 1);
+            renderClassManager();
+        }
+
+        function saveClassManager() {
+            document.querySelectorAll('.class-name-input').forEach(inp => {
+                const idx = parseInt(inp.getAttribute('data-class-idx'), 10);
+                if (!isNaN(idx) && settings.classes[idx]) {
+                    const val = inp.value.trim();
+                    if (val) settings.classes[idx].name = val;
+                }
+            });
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            if (!settings.classes.some(c => c.id === currentPeriodFilter)) {
+                currentPeriodFilter = settings.classes[0].id;
+            }
+            applyPeriodLabelsUI();
+            renderRoster();
+            showToast('Class changes saved');
+        }
+
+        function getWeeklyPages(student) {
+            const weekAgo = Date.now() - 7 * 86400000;
+            return (student.logs || [])
+                .filter(l => new Date(l.date).getTime() >= weekAgo && l.delta > 0)
+                .reduce((sum, l) => sum + l.delta, 0);
+        }
+
+        function getDaysSince(isoDate) {
+            if (!isoDate) return 999;
+            return Math.floor((Date.now() - new Date(isoDate).getTime()) / 86400000);
+        }
+
+        function renderRoster() {
+            const filtered = getFilteredStudents();
+            const weeklyGoal = settings.weeklyGoal || 50;
+            const totalGoal = filtered.length * weeklyGoal;
+            const totalRead = filtered.reduce((sum, s) => sum + getWeeklyPages(s), 0);
+            const pct = totalGoal > 0 ? Math.min(100, Math.round((totalRead / totalGoal) * 100)) : 0;
+
+            document.getElementById('classGoalPct').textContent = `${pct}%`;
+            document.getElementById('classGoalBar').style.width = `${pct}%`;
+            document.getElementById('classGoalPages').textContent = `${totalRead} / ${totalGoal} pgs this week`;
+            document.getElementById('classGoalTarget').textContent = `Goal: ${weeklyGoal} pgs/student/wk`;
+
+            const list = document.getElementById('rosterList');
+            if (!filtered.length) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-100">
+                    <p class="text-sm font-bold text-slate-700">No students in ${getPeriodLabel(currentPeriodFilter)}</p>
+                    <p class="text-xs text-slate-500 mt-1">Tap + Student or use Bulk Add in Settings.</p>
+                </div>`;
+            } else {
+                list.innerHTML = filtered.map(s => {
+                    const progress = Math.min(100, Math.round((s.currentPage / Math.max(1, s.totalPages)) * 100));
+                    const days = getDaysSince(s.lastCheck);
+                    const lastLabel = days === 0 ? 'Today' : (days === 1 ? '1 day ago' : `${days} days ago`);
+                    const nameEsc = escapeJs(s.name).replace(/"/g, '&quot;');
+                    const periodEsc = escapeJs(s.period).replace(/"/g, '&quot;');
+                    return `
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-slate-900">${s.name}</h3>
+                                    <p class="text-xs font-medium text-slate-500">${s.bookTitle}</p>
+                                </div>
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${days >= (settings.lowDays || 3) ? 'bg-orange-50 text-ios-orange' : 'bg-slate-100 text-slate-600'}">${lastLabel}</span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-ios-blue rounded-full" style="width:${progress}%"></div>
+                                </div>
+                                <div class="flex justify-between text-[11px] font-semibold text-slate-500">
+                                    <span>Page ${s.currentPage} / ${s.totalPages}</span>
+                                    <span>${progress}%</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 pt-1">
+                                <button type="button" onclick="openQuickLog('${nameEsc}', '${periodEsc}')"
+                                        class="py-2 bg-ios-blue text-white text-xs font-bold rounded-xl active:scale-95 transition">Check In</button>
+                                <button type="button" onclick="openHistoryForStudent('${nameEsc}', '${periodEsc}')"
+                                        class="py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl active:scale-95 transition">History</button>
+                                <button type="button" onclick="openEditForStudent('${nameEsc}', '${periodEsc}')"
+                                        class="py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl active:scale-95 transition">Edit</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            updateAlertBadge();
+        }
+
+        function computeAlerts() {
+            const lowDays = settings.lowDays || 3;
+            const jump = settings.jumpThreshold || 5;
+            const items = [];
+            students.forEach(s => {
+                const days = getDaysSince(s.lastCheck);
+                if (days >= lowDays) {
+                    items.push({ s, type: 'low', text: `No check-in for ${days} days` });
+                }
+                const lastLog = (s.logs || [])[s.logs.length - 1];
+                if (lastLog && lastLog.delta > jump && lastLog.page < s.totalPages) {
+                    items.push({ s, type: 'jump', text: `Big jump (+${lastLog.delta} pgs) on last check` });
+                }
+                if (lastLog && lastLog.delta < 0) {
+                    items.push({ s, type: 'drop', text: `Page decreased (${lastLog.delta} pgs) on last check` });
+                }
+            });
+            return items;
+        }
+
+        function updateAlertBadge() {
+            const badge = document.getElementById('alertBadge');
+            if (!badge) return;
+            const count = computeAlerts().length;
+            badge.textContent = count;
+            badge.classList.toggle('hidden', count === 0);
+        }
+
+        function renderAlerts() {
+            const items = computeAlerts();
+            const list = document.getElementById('alertsList');
+            if (!list) return;
+            if (!items.length) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-100">
+                    <p class="text-sm font-bold text-slate-700">All clear! 🎉</p>
+                    <p class="text-xs text-slate-500 mt-1">No alerts right now.</p>
+                </div>`;
+                return;
+            }
+            list.innerHTML = items.map(a => `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-extrabold text-slate-900">${a.s.name} <span class="text-xs font-semibold text-slate-400">(${getPeriodLabel(a.s.period)})</span></div>
+                        <div class="text-xs font-semibold ${a.type === 'drop' ? 'text-ios-red' : 'text-ios-orange'} mt-0.5">${a.text}</div>
+                    </div>
+                    <button onclick="openQuickLog('${escapeJs(a.s.name)}', '${escapeJs(a.s.period)}')"
+                            class="px-3 py-1.5 bg-ios-blue text-white text-xs font-bold rounded-xl whitespace-nowrap">Check In</button>
+                </div>
+            `).join('');
+        }
+
+        function setQuickNote(text) {
+            const input = document.getElementById('qlNoteInput');
+            if (!input) return;
+            const cur = input.value.trim();
+            input.value = cur ? `${cur} • ${text}` : text;
+        }
+
+        function markAbsentAndNext() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            document.getElementById('qlPageInput').value = s.currentPage;
+            setQuickNote('Absent');
+            saveQuickLog(true);
+        }
+
+        function openQuickLog(name, period) {
+            const s = findStudent(name, period);
+            if (!s) return;
+            activeStudentKey = { name, period };
+            document.getElementById('qlStudentName').textContent = `${s.name} (${getPeriodLabel(s.period)})`;
+            document.getElementById('qlBookInfo').textContent = `${s.bookTitle} • ${s.currentPage} / ${s.totalPages} pgs`;
+            const pageInput = document.getElementById('qlPageInput');
+            pageInput.value = '';
+            pageInput.placeholder = `Last: ${s.currentPage}`;
+            document.getElementById('qlNoteInput').value = '';
+            updateQuickLogDelta();
+            const sheet = document.getElementById('quickLogSheet');
+            sheet.classList.remove('sheet-closed', 'pointer-events-none');
+            sheet.classList.add('sheet-open');
+            setTimeout(() => pageInput.focus(), 120);
+        }
+
+        function closeQuickLog() {
+            const sheet = document.getElementById('quickLogSheet');
+            sheet.classList.remove('sheet-open');
+            sheet.classList.add('sheet-closed', 'pointer-events-none');
+        }
+
+        function updateQuickLogDelta() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            const raw = document.getElementById('qlPageInput').value.trim();
+            const deltaEl = document.getElementById('qlDeltaText');
+            const deltaBox = document.getElementById('qlDeltaBox');
+            const warnBanner = document.getElementById('qlWarnBanner');
+            const warnText = document.getElementById('qlWarnText');
+
+            if (raw === '') {
+                deltaEl.textContent = '—';
+                deltaEl.className = 'text-2xl font-bold text-slate-400';
+                deltaBox.className = 'bg-slate-50 rounded-2xl p-3 text-center border border-slate-100';
+                warnBanner.classList.add('hidden');
+                return;
+            }
+
+            const val = parseInt(raw, 10) || 0;
+            const delta = val - s.currentPage;
+            deltaEl.textContent = `${delta >= 0 ? '+' : ''}${delta}`;
+
+            if (delta < 0) {
+                deltaEl.className = 'text-2xl font-bold text-ios-red';
+                deltaBox.className = 'bg-red-50 rounded-2xl p-3 text-center border border-red-100';
+                warnBanner.classList.remove('hidden');
+                warnText.textContent = `Heads up: Page ${val} is lower than last logged (${s.currentPage}).`;
+            } else if (delta > (settings.jumpThreshold || 5) && val < s.totalPages) {
+                deltaEl.className = 'text-2xl font-bold text-ios-orange';
+                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-100';
+                warnBanner.classList.remove('hidden');
+                warnText.textContent = `Big jump (+${delta} pgs). Consider a quick comprehension check!`;
+            } else {
+                deltaEl.className = 'text-2xl font-bold text-ios-green';
+                deltaBox.className = 'bg-green-50 rounded-2xl p-3 text-center border border-green-100';
+                warnBanner.classList.add('hidden');
+            }
+        }
+
+        function saveQuickLog(goToNext = false) {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            const raw = document.getElementById('qlPageInput').value.trim();
+            if (raw === '') {
+                showToast('Please enter a page number');
+                return;
+            }
+            const newPage = parseInt(raw, 10) || 0;
+            const note = document.getElementById('qlNoteInput').value.trim();
+            const delta = newPage - s.currentPage;
+            const now = new Date().toISOString();
+
+            const filtered = getFilteredStudents();
+            const currentIdx = filtered.findIndex(st => st.name === s.name && st.period === s.period);
+
+            s.currentPage = newPage;
+            s.lastCheck = now;
+            if (!s.logs) s.logs = [];
+            s.logs.push({ date: now, page: newPage, delta, note });
+            saveState();
+            syncLogToGoogleSheet({
+                timestamp: now,
+                period: getPeriodLabel(s.period),
+                student: s.name,
+                bookTitle: s.bookTitle,
+                page: newPage,
+                delta,
+                totalPages: s.totalPages,
+                note
+            });
+            renderRoster();
+
+            if (goToNext && filtered.length > 0) {
+                if (currentIdx >= filtered.length - 1) {
+                    closeQuickLog();
+                    const msg = `All done! You've finished ${getPeriodLabel(s.period)} 🎉`;
+                    const banner = document.getElementById('classCompleteBanner');
+                    const bannerText = document.getElementById('classCompleteText');
+                    if (banner && bannerText) {
+                        bannerText.textContent = msg;
+                        banner.classList.remove('hidden');
+                        localStorage.setItem(COMPLETE_KEY, JSON.stringify({ date: getTodayKey(), period: s.period, msg }));
+                    }
+                    showToast(msg);
+                } else {
+                    const nextStudent = filtered[currentIdx + 1];
+                    openQuickLog(nextStudent.name, nextStudent.period);
+                    showToast(`Saved! Next: ${nextStudent.name}`);
+                }
+            } else {
+                closeQuickLog();
+                showToast('Check-in saved!');
+            }
+        }
+
+        function openHistoryForStudent(name, period) {
+            activeStudentKey = { name, period };
+            openHistoryFromQuickLog();
+        }
+
+        function openHistoryFromQuickLog() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            closeQuickLog();
+            document.getElementById('histStudentName').textContent = s.name;
+            document.getElementById('histBookInfo').textContent = `${s.bookTitle} • ${getPeriodLabel(s.period)}`;
+            const logs = (s.logs || []).slice().reverse();
+            document.getElementById('historyList').innerHTML = logs.map(l => `
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-slate-900">Page ${l.page} <span class="text-ios-blue">(${l.delta >= 0 ? '+' : ''}${l.delta})</span></div>
+                        ${l.note ? `<div class="text-[11px] text-slate-600 mt-0.5">${l.note}</div>` : ''}
+                    </div>
+                    <div class="text-[10px] font-semibold text-slate-400 whitespace-nowrap">${new Date(l.date).toLocaleDateString()}</div>
+                </div>
+            `).join('') || `<p class="text-xs text-slate-500 text-center py-6">No check-ins yet.</p>`;
+
+            const sheet = document.getElementById('historySheet');
+            sheet.classList.remove('sheet-closed', 'pointer-events-none');
+            sheet.classList.add('sheet-open');
+        }
+
+        function closeHistorySheet() {
+            const sheet = document.getElementById('historySheet');
+            sheet.classList.remove('sheet-open');
+            sheet.classList.add('sheet-closed', 'pointer-events-none');
+        }
+
+        function openEditForStudent(name, period) {
+            activeStudentKey = { name, period };
+            openEditFromQuickLog();
+        }
+
+        function openEditFromQuickLog() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            closeQuickLog();
+            editingStudentKey = { name: s.name, period: s.period };
+            document.getElementById('editSheetTitle').textContent = 'Edit Student';
+            document.getElementById('editNameInput').value = s.name;
+            document.getElementById('editPeriodInput').value = s.period;
+            document.getElementById('editBookInput').value = s.bookTitle;
+            document.getElementById('editPageInput').value = s.currentPage;
+            document.getElementById('editTotalPagesInput').value = s.totalPages;
+            document.getElementById('deleteStudentBtn').classList.remove('hidden');
+
+            const sheet = document.getElementById('editSheet');
+            sheet.classList.remove('sheet-closed', 'pointer-events-none');
+            sheet.classList.add('sheet-open');
+        }
+
+        function openAddStudentModal() {
+            editingStudentKey = null;
+            document.getElementById('editSheetTitle').textContent = 'Add Student';
+            document.getElementById('editNameInput').value = '';
+            document.getElementById('editPeriodInput').value = currentPeriodFilter;
+            document.getElementById('editBookInput').value = '';
+            document.getElementById('editPageInput').value = 0;
+            document.getElementById('editTotalPagesInput').value = 250;
+            document.getElementById('deleteStudentBtn').classList.add('hidden');
+
+            const sheet = document.getElementById('editSheet');
+            sheet.classList.remove('sheet-closed', 'pointer-events-none');
+            sheet.classList.add('sheet-open');
+        }
+
+        function closeEditSheet() {
+            const sheet = document.getElementById('editSheet');
+            sheet.classList.remove('sheet-open');
+            sheet.classList.add('sheet-closed', 'pointer-events-none');
+        }
+
+        function saveStudentEdit() {
+            const name = document.getElementById('editNameInput').value.trim();
+            const period = document.getElementById('editPeriodInput').value;
+            const bookTitle = document.getElementById('editBookInput').value.trim() || 'Independent Reading Book';
+            const currentPage = parseInt(document.getElementById('editPageInput').value, 10) || 0;
+            const totalPages = Math.max(1, parseInt(document.getElementById('editTotalPagesInput').value, 10) || 250);
+            if (!name) {
+                showToast('Please enter a student name');
+                return;
+            }
+            if (editingStudentKey) {
+                const s = findStudent(editingStudentKey.name, editingStudentKey.period);
+                if (s) {
+                    s.name = name;
+                    s.period = period;
+                    s.bookTitle = bookTitle;
+                    s.currentPage = currentPage;
+                    s.totalPages = totalPages;
+                }
+            } else {
+                students.push({
+                    name, period, bookTitle, currentPage, totalPages,
+                    lastCheck: new Date().toISOString(),
+                    logs: []
+                });
+            }
+            saveState();
+            closeEditSheet();
+            setPeriodFilter(period);
+            showToast('Student saved');
+        }
+
+        function deleteActiveStudent() {
+            if (!editingStudentKey) return;
+            students = students.filter(s => !(s.name === editingStudentKey.name && s.period === editingStudentKey.period));
+            saveState();
+            closeEditSheet();
+            renderRoster();
+            showToast('Student removed');
+        }
+
+        function bulkAddStudents() {
+            const period = document.getElementById('bulkPeriodSelect').value;
+            const raw = document.getElementById('bulkNamesInput').value;
+            const names = raw.split('\n').map(n => n.trim()).filter(Boolean);
+            if (!names.length) {
+                showToast('Paste at least one name');
+                return;
+            }
+            let added = 0;
+            names.forEach(name => {
+                if (!findStudent(name, period)) {
+                    students.push({
+                        name,
+                        period,
+                        bookTitle: 'Independent Reading Book',
+                        currentPage: 0,
+                        totalPages: 250,
+                        lastCheck: new Date().toISOString(),
+                        logs: []
+                    });
+                    added++;
+                }
+            });
+            saveState();
+            document.getElementById('bulkNamesInput').value = '';
+            setPeriodFilter(period);
+            switchTab('roster');
+            showToast(`Added ${added} student${added === 1 ? '' : 's'} to ${getPeriodLabel(period)}`);
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+            try {
+                loadSettingsUI();
+                setPeriodFilter(settings.classes[0].id);
+                const savedComplete = JSON.parse(localStorage.getItem(COMPLETE_KEY) || 'null');
+                if (savedComplete && savedComplete.date !== getTodayKey()) {
+                    localStorage.removeItem(COMPLETE_KEY);
+                }
+                scheduleMidnightReset();
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        });
+    </script>
+</body>
+</html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
