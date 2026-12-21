@@ -988,8 +988,8 @@
                 const buckets = [
                     { label: 'Finished / Finishing Soon', desc: '≤ 50 pgs left or complete', color: 'bg-ios-green', names: [] },
                     { label: 'Steady Pace', desc: 'Avg 15+ pgs/log', color: 'bg-ios-blue', names: [] },
-                    { label: 'Slow Pace', desc: 'Avg 1–14 pgs/log', color: 'bg-ios-orange', names: [] },
-                    { label: 'Stalled / No Logs', desc: '0 logged check-ins', color: 'bg-slate-400', names: [] }
+                    { label: 'Slow Pace', desc: 'Avg 5–14 pgs/log', color: 'bg-ios-orange', names: [] },
+                    { label: 'Stalled / No Logs', desc: '< 5 pgs/log or no logs', color: 'bg-slate-400', names: [] }
                 ];
 
                 state.students.forEach(s => {
@@ -999,7 +999,7 @@
                     const habits = getStudentReadingHabits(s);
                     if (remaining <= 50) {
                         buckets[0].names.push(s.name);
-                    } else if (habits.checkInCount === 0) {
+                    } else if (habits.checkInCount === 0 || habits.avgPace < 5) {
                         buckets[3].names.push(s.name);
                     } else if (habits.avgPace >= 15) {
                         buckets[1].names.push(s.name);
@@ -1046,7 +1046,10 @@
                 });
 
                 const books = Array.from(map.values())
-                    .sort((a, b) => b.readers - a.readers || (b.pctSum / b.readers) - (a.pctSum / a.readers));
+                    .sort((a, b) => b.readers - a.readers || (b.pctSum / b.readers) - (a.pctSum / a.readers))
+                    .slice(0, 5);
+
+                console.log('Top 5 books in rotation:', books);
 
                 booksEl.innerHTML = books.length
                     ? books.map(b => {
@@ -1083,6 +1086,68 @@
             const modal = document.getElementById('historyModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        }
+
+        function openQuickLog(studentId) {
+            const student = state.students.find(s => s.id === studentId);
+            if (!student) return;
+            activeStudentKey = studentId;
+            document.getElementById('quickLogName').textContent = student.name;
+            document.getElementById('quickLogBook').textContent = student.book || 'No book assigned';
+            const pageInput = document.getElementById('quickPageInput');
+            pageInput.value = '';
+            pageInput.placeholder = String(student.currentPage || 0);
+            document.getElementById('quickNoteInput').value = '';
+            const modal = document.getElementById('quickLogModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            pageInput.focus();
+        }
+
+        function closeQuickLog() {
+            const modal = document.getElementById('quickLogModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeStudentKey = null;
+        }
+
+        function applyConferenceQuickNote(note) {
+            const input = document.getElementById('quickNoteInput');
+            if (input) input.value = note;
+        }
+
+        function markQuickLogFinished() {
+            const student = state.students.find(s => s.id === activeStudentKey);
+            if (!student) return;
+            const total = Math.max(1, Number(student.totalPages) || 1);
+            document.getElementById('quickPageInput').value = total;
+            const noteInput = document.getElementById('quickNoteInput');
+            if (noteInput && !noteInput.value.trim()) {
+                noteInput.value = 'Finished Book';
+            }
+        }
+
+        function saveQuickLog() {
+            const student = state.students.find(s => s.id === activeStudentKey);
+            if (!student) return;
+            const pageInput = document.getElementById('quickPageInput');
+            const rawPage = pageInput.value.trim();
+            const prevPage = Math.max(0, Number(student.currentPage) || 0);
+            const newPage = rawPage === '' ? prevPage : Math.max(0, parseInt(rawPage, 10) || 0);
+            const delta = newPage - prevPage;
+            const note = (document.getElementById('quickNoteInput').value || '').trim();
+            const date = todayKey();
+
+            student.currentPage = newPage;
+            student.lastCheckIn = date;
+            if (!Array.isArray(student.logs)) student.logs = [];
+            student.logs.unshift({ date, page: newPage, delta, note });
+
+            saveState();
+            closeQuickLog();
+            renderRoster();
+            updateAlertBadge();
+            showToast('Check-in saved');
         }
 
         function populatePeriodSelect(selectedValue) {
