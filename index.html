@@ -63,10 +63,6 @@
                 <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Reading Tracker</h1>
                 <p class="text-[11px] font-medium text-slate-500">Independent Reading Conferences</p>
             </div>
-            <button type="button" onclick="openAddStudent()"
-                    class="px-3.5 py-2 bg-ios-blue text-white text-xs font-bold rounded-full shadow-sm active:scale-95 transition">
-                + Student
-            </button>
         </div>
     </header>
 
@@ -297,6 +293,20 @@
                 <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Current Page</label>
                 <input id="quickPageInput" type="number" min="0"
                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-center text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                <div class="grid grid-cols-3 gap-2 mt-2">
+                    <button type="button" onclick="appendQuickPageDigit('1')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">1</button>
+                    <button type="button" onclick="appendQuickPageDigit('2')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">2</button>
+                    <button type="button" onclick="appendQuickPageDigit('3')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">3</button>
+                    <button type="button" onclick="appendQuickPageDigit('4')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">4</button>
+                    <button type="button" onclick="appendQuickPageDigit('5')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">5</button>
+                    <button type="button" onclick="appendQuickPageDigit('6')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">6</button>
+                    <button type="button" onclick="appendQuickPageDigit('7')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">7</button>
+                    <button type="button" onclick="appendQuickPageDigit('8')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">8</button>
+                    <button type="button" onclick="appendQuickPageDigit('9')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">9</button>
+                    <button type="button" onclick="clearQuickPageInput()" class="py-2.5 bg-slate-100 text-slate-600 text-xs font-extrabold rounded-xl active:scale-95 transition">Clear</button>
+                    <button type="button" onclick="appendQuickPageDigit('0')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">0</button>
+                    <button type="button" onclick="backspaceQuickPageInput()" class="py-2.5 bg-slate-100 text-slate-600 text-sm font-extrabold rounded-xl active:scale-95 transition">⌫</button>
+                </div>
             </div>
             <div class="space-y-2">
                 <div class="flex flex-wrap gap-2">
@@ -307,6 +317,10 @@
                     <button type="button" onclick="applyConferenceQuickNote('Forgot book')"
                             class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-full active:scale-95 transition">
                         Forgot book
+                    </button>
+                    <button type="button" onclick="applyConferenceQuickNote('Bathroom')"
+                            class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold rounded-full active:scale-95 transition">
+                        Bathroom
                     </button>
                     <button type="button" onclick="applyConferenceQuickNote('Excellent!')"
                             class="px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-bold rounded-full active:scale-95 transition">
@@ -563,6 +577,73 @@
         let html5QrCodeScanner = null;
         let html5QrCodeLoadingPromise = null;
         let scannerTransitionPromise = null;
+        let isHandlingBarcodeScan = false;
+
+        function normalizeIsbn(raw) {
+            const cleaned = String(raw || '').toUpperCase().replace(/[^0-9X]/g, '');
+            if (cleaned.length === 10 || cleaned.length === 13) return cleaned;
+            const match13 = cleaned.match(/(978|979)\d{10}/);
+            if (match13) return match13[0];
+            const match10 = cleaned.match(/\d{9}[0-9X]/);
+            return match10 ? match10[0] : '';
+        }
+
+        function isValidIsbn(isbn) {
+            if (isbn.length === 10) {
+                let sum = 0;
+                for (let i = 0; i < 9; i++) {
+                    sum += (10 - i) * Number(isbn[i]);
+                }
+                const last = isbn[9] === 'X' ? 10 : Number(isbn[9]);
+                return (sum + last) % 11 === 0;
+            }
+            if (isbn.length === 13) {
+                if (!isbn.startsWith('978') && !isbn.startsWith('979')) return false;
+                let sum = 0;
+                for (let i = 0; i < 12; i++) {
+                    sum += Number(isbn[i]) * (i % 2 === 0 ? 1 : 3);
+                }
+                const check = (10 - (sum % 10)) % 10;
+                return check === Number(isbn[12]);
+            }
+            return false;
+        }
+
+        function isbn10To13(isbn10) {
+            if (!isbn10 || isbn10.length !== 10) return '';
+            const base = '978' + isbn10.slice(0, 9);
+            let sum = 0;
+            for (let i = 0; i < 12; i++) {
+                sum += Number(base[i]) * (i % 2 === 0 ? 1 : 3);
+            }
+            return base + String((10 - (sum % 10)) % 10);
+        }
+
+        function isbn13To10(isbn13) {
+            if (!isbn13 || isbn13.length !== 13 || !isbn13.startsWith('978')) return '';
+            const core = isbn13.slice(3, 12);
+            let sum = 0;
+            for (let i = 0; i < 9; i++) {
+                sum += (10 - i) * Number(core[i]);
+            }
+            const rem = sum % 11;
+            const check = rem === 0 ? '0' : rem === 1 ? 'X' : String(11 - rem);
+            return core + check;
+        }
+
+        function getIsbnCandidates(raw) {
+            const normalized = normalizeIsbn(raw);
+            if (!normalized) return [];
+            const candidates = [normalized];
+            if (normalized.length === 13) {
+                const as10 = isbn13To10(normalized);
+                if (as10) candidates.push(as10);
+            } else if (normalized.length === 10) {
+                const as13 = isbn10To13(normalized);
+                if (as13) candidates.push(as13);
+            }
+            return Array.from(new Set(candidates));
+        }
 
         function runScannerTransition(fn) {
             const next = (scannerTransitionPromise || Promise.resolve())
@@ -598,6 +679,7 @@
             const modal = document.getElementById('scannerModal');
             const statusEl = document.getElementById('scannerStatus');
             const manualEl = document.getElementById('manualIsbnInput');
+            isHandlingBarcodeScan = false;
             if (manualEl) manualEl.value = '';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -618,16 +700,34 @@
                     if (!html5QrCodeScanner) {
                         html5QrCodeScanner = new Html5Qrcode('scannerReader');
                     }
+                    const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
+                        ? [
+                            Html5QrcodeSupportedFormats.EAN_13,
+                            Html5QrcodeSupportedFormats.EAN_8,
+                            Html5QrcodeSupportedFormats.UPC_A,
+                            Html5QrcodeSupportedFormats.UPC_E,
+                            Html5QrcodeSupportedFormats.CODE_128
+                        ]
+                        : undefined;
                     await html5QrCodeScanner.start(
-                        { facingMode: 'environment' },
-                        { fps: 10, qrbox: { width: 240, height: 120 } },
+                        { facingMode: { ideal: 'environment' } },
+                        {
+                            fps: 12,
+                            qrbox: (viewfinderWidth, viewfinderHeight) => ({
+                                width: Math.min(300, Math.max(180, Math.floor(viewfinderWidth * 0.85))),
+                                height: Math.min(150, Math.max(90, Math.floor(viewfinderHeight * 0.45)))
+                            }),
+                            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+                            formatsToSupport: formats
+                        },
                         async (decodedText) => {
-                            const isbn = decodedText.replace(/[^0-9X]/gi, '');
-                            if (isbn.length === 10 || isbn.length === 13) {
-                                statusEl.textContent = `Found ISBN ${isbn}. Looking up book...`;
-                                await stopBarcodeScanner();
-                                await fetchBookByIsbn(isbn);
-                            }
+                            if (isHandlingBarcodeScan) return;
+                            const isbn = normalizeIsbn(decodedText);
+                            if (!isbn || !isValidIsbn(isbn)) return;
+                            isHandlingBarcodeScan = true;
+                            statusEl.textContent = `Found ISBN ${isbn}. Matching book...`;
+                            await stopBarcodeScanner();
+                            await fetchBookByIsbn(isbn);
                         },
                         () => {}
                     );
@@ -661,44 +761,89 @@
         }
 
         async function lookupManualIsbn() {
-            const raw = (document.getElementById('manualIsbnInput').value || '').replace(/[^0-9X]/gi, '');
-            if (raw.length !== 10 && raw.length !== 13) {
+            const rawInput = document.getElementById('manualIsbnInput').value || '';
+            const isbn = normalizeIsbn(rawInput);
+            if (!isbn || !isValidIsbn(isbn)) {
                 document.getElementById('scannerStatus').textContent = 'Enter a valid 10- or 13-digit ISBN.';
                 return;
             }
-            document.getElementById('scannerStatus').textContent = `Looking up ISBN ${raw}...`;
+            isHandlingBarcodeScan = true;
+            document.getElementById('scannerStatus').textContent = `Matching ISBN ${isbn}...`;
             await stopBarcodeScanner();
-            await fetchBookByIsbn(raw);
+            await fetchBookByIsbn(isbn);
         }
 
         async function fetchBookByIsbn(isbn) {
             const statusEl = document.getElementById('scannerStatus');
+            const candidates = getIsbnCandidates(isbn);
             let title = '';
+            let subtitle = '';
             let pages = 0;
 
-            try {
-                const olRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&format=json&jscmd=data`);
-                if (olRes.ok) {
-                    const olData = await olRes.json();
-                    const book = olData[`ISBN:${isbn}`];
-                    if (book) {
-                        title = book.title || '';
-                        pages = parseInt(book.number_of_pages, 10) || 0;
+            const pickBestMatch = (currTitle, currSubtitle, currPages, nextTitle, nextSubtitle, nextPages) => {
+                const cleanTitle = String(nextTitle || '').trim();
+                const cleanSub = String(nextSubtitle || '').trim();
+                const parsedPages = parseInt(nextPages, 10) || 0;
+                if (!currTitle && cleanTitle) currTitle = cleanTitle;
+                if (!currSubtitle && cleanSub) currSubtitle = cleanSub;
+                if ((!currPages || currPages <= 0) && parsedPages > 0) currPages = parsedPages;
+                return { title: currTitle, subtitle: currSubtitle, pages: currPages };
+            };
+
+            // 1. Open Library Books API (data + jscmd=details)
+            for (const code of candidates) {
+                if (title && pages > 0) break;
+                try {
+                    const olRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(code)}&format=json&jscmd=data`);
+                    if (olRes.ok) {
+                        const olData = await olRes.json();
+                        const book = olData[`ISBN:${code}`];
+                        if (book) {
+                            const merged = pickBestMatch(title, subtitle, pages, book.title, book.subtitle, book.number_of_pages);
+                            title = merged.title;
+                            subtitle = merged.subtitle;
+                            pages = merged.pages;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Open Library data lookup error:', err);
+                }
+
+                if (!title || !pages) {
+                    try {
+                        const detRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(code)}&format=json&jscmd=details`);
+                        if (detRes.ok) {
+                            const detData = await detRes.json();
+                            const details = detData[`ISBN:${code}`]?.details;
+                            if (details) {
+                                const merged = pickBestMatch(title, subtitle, pages, details.title, details.subtitle, details.number_of_pages);
+                                title = merged.title;
+                                subtitle = merged.subtitle;
+                                pages = merged.pages;
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Open Library details lookup error:', err);
                     }
                 }
-            } catch (err) {
-                console.error('Open Library lookup error:', err);
             }
 
-            if (!title || !pages) {
+            // 2. Google Books API (exact ISBN query across 13/10 variants)
+            for (const code of candidates) {
+                if (title && pages > 0) break;
                 try {
-                    const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
+                    const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(code)}&maxResults=3`);
                     if (gbRes.ok) {
                         const gbData = await gbRes.json();
-                        const info = gbData.items && gbData.items[0] && gbData.items[0].volumeInfo;
-                        if (info) {
-                            if (!title && info.title) title = info.title;
-                            if (!pages && info.pageCount) pages = parseInt(info.pageCount, 10) || 0;
+                        const items = Array.isArray(gbData.items) ? gbData.items : [];
+                        for (const item of items) {
+                            const info = item?.volumeInfo;
+                            if (!info) continue;
+                            const merged = pickBestMatch(title, subtitle, pages, info.title, info.subtitle, info.pageCount);
+                            title = merged.title;
+                            subtitle = merged.subtitle;
+                            pages = merged.pages;
+                            if (title && pages > 0) break;
                         }
                     }
                 } catch (err) {
@@ -706,12 +851,39 @@
                 }
             }
 
-            if (title || pages) {
-                if (title) document.getElementById('editBookInput').value = title;
+            // 3. Open Library Search fallback (helps when edition page count is missing)
+            if (!title || !pages) {
+                for (const code of candidates) {
+                    try {
+                        const searchRes = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(code)}&limit=1`);
+                        if (searchRes.ok) {
+                            const searchData = await searchRes.json();
+                            const doc = searchData?.docs?.[0];
+                            if (doc) {
+                                const merged = pickBestMatch(title, subtitle, pages, doc.title, doc.subtitle, doc.number_of_pages_median);
+                                title = merged.title;
+                                subtitle = merged.subtitle;
+                                pages = merged.pages;
+                                if (title && pages > 0) break;
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Open Library search fallback error:', err);
+                    }
+                }
+            }
+
+            const fullTitle = title && subtitle && !title.toLowerCase().includes(subtitle.toLowerCase())
+                ? `${title}: ${subtitle}`
+                : title;
+
+            if (fullTitle || pages) {
+                if (fullTitle) document.getElementById('editBookInput').value = fullTitle;
                 if (pages > 0) document.getElementById('editTotalPagesInput').value = pages;
                 await closeBarcodeScanner();
-                showToast(`Imported: ${title || 'Book'}${pages ? ` (${pages} pgs)` : ''}`);
+                showToast(`Matched: ${fullTitle || 'Book'}${pages ? ` (${pages} pgs)` : ''}`);
             } else {
+                isHandlingBarcodeScan = false;
                 statusEl.textContent = `No book found for ISBN ${isbn}. Try another or enter manually.`;
             }
         }
@@ -786,16 +958,19 @@
                 .map(l => Number(l.delta))
                 .filter(d => Number.isFinite(d) && d > 0);
 
-            if (positiveDeltas.length === 0) return 'Est. finish: need more logs';
+            if (positiveDeltas.length < 3) return 'Est. finish: need 3 check-ins';
 
-            const avgPagesPerCheckIn = positiveDeltas.reduce((a, b) => a + b, 0) / positiveDeltas.length;
+            const recentDeltas = positiveDeltas.slice(0, 3);
+            const avgPagesPerCheckIn = recentDeltas.reduce((a, b) => a + b, 0) / recentDeltas.length;
             const checkInsNeeded = Math.ceil(remaining / avgPagesPerCheckIn);
 
-            // Estimate cadence in days between check-ins from log dates (default 3.5 days)
+            // Estimate cadence in days between check-ins from the last 3 dated logs (default 3.5 days)
             let cadenceDays = 3.5;
             const datedLogs = logs
                 .map(l => Date.parse(l.date))
                 .filter(ts => Number.isFinite(ts))
+                .sort((a, b) => b - a)
+                .slice(0, 3)
                 .sort((a, b) => a - b);
             if (datedLogs.length >= 2) {
                 const spanDays = (datedLogs[datedLogs.length - 1] - datedLogs[0]) / (1000 * 60 * 60 * 24);
@@ -1156,6 +1331,24 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             activeStudentKey = null;
+        }
+
+        function appendQuickPageDigit(digit) {
+            const input = document.getElementById('quickPageInput');
+            if (!input) return;
+            input.value = `${input.value || ''}${digit}`;
+        }
+
+        function backspaceQuickPageInput() {
+            const input = document.getElementById('quickPageInput');
+            if (!input) return;
+            input.value = String(input.value || '').slice(0, -1);
+        }
+
+        function clearQuickPageInput() {
+            const input = document.getElementById('quickPageInput');
+            if (!input) return;
+            input.value = '';
         }
 
         function applyConferenceQuickNote(note) {
