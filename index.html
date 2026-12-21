@@ -2,28 +2,25 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Independent Reading Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: {
-                        ios: {
-                            bg: '#F2F2F7',
-                            card: '#FFFFFF',
-                            blue: '#007AFF',
-                            green: '#34C759',
-                            orange: '#FF9500',
-                            red: '#FF3B30',
-                            gray: '#8E8E93',
-                            lightGray: '#E5E5EA'
-                        }
-                    },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif']
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        'ios-bg': '#F2F2F7',
+                        'ios-blue': '#007AFF',
+                        'ios-green': '#34C759',
+                        'ios-orange': '#FF9500',
+                        'ios-red': '#FF3B30',
                     }
                 }
             }
@@ -32,101 +29,112 @@
     <style>
         body {
             background-color: #F2F2F7;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-        .safe-bottom {
-            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-        }
-        /* Bottom Sheet Animation */
-        .sheet-backdrop {
-            transition: opacity 0.25s ease;
+        .sheet-overlay {
+            transition: opacity 0.22s ease;
         }
         .sheet-panel {
-            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-            transform: translateY(100%);
+            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .sheet-open .sheet-backdrop {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .sheet-open .sheet-panel {
-            transform: translateY(0);
-        }
-        .sheet-closed .sheet-backdrop {
+        .sheet-closed {
             opacity: 0;
-            pointer-events: none;
         }
         .sheet-closed .sheet-panel {
             transform: translateY(100%);
         }
+        .sheet-open {
+            opacity: 1;
+        }
+        .sheet-open .sheet-panel {
+            transform: translateY(0);
+        }
+        .toast-enter {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+        .toast-exit {
+            transform: translate(-50%, 16px);
+            opacity: 0;
+        }
     </style>
 </head>
-<body class="text-slate-900 font-sans antialiased">
+<body class="text-slate-900 antialiased min-h-screen pb-24">
 
-    <!-- App Container -->
-    <div class="max-w-md mx-auto min-h-screen bg-ios-bg relative pb-24 shadow-sm">
+    <!-- Main Mobile-Friendly App Container -->
+    <div class="w-full max-w-md mx-auto px-4 pt-4 pb-6">
 
-        <!-- Sticky Header -->
-        <header class="sticky top-0 z-20 bg-ios-bg/90 backdrop-blur-md px-4 pt-4 pb-3 border-b border-ios-lightGray/70">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-xl font-bold tracking-tight text-slate-900" id="headerTitle">Reading Tracker</h1>
-                    <p class="text-xs text-ios-gray" id="headerSubtitle">Period 1 • Independent Reading</p>
-                </div>
-                <button onclick="openAddStudentModal()" class="w-9 h-9 rounded-full bg-ios-blue text-white flex items-center justify-center shadow-sm active:scale-95 transition">
-                    <i class="fa-solid fa-plus text-sm"></i>
-                </button>
+        <!-- Header -->
+        <header class="flex items-center justify-between mb-4">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Reading Tracker</h1>
+                <p class="text-xs font-medium text-slate-500">Independent Reading Check-Ins</p>
             </div>
+            <button onclick="openAddStudent()"
+                    class="px-3.5 py-2 bg-ios-blue text-white text-xs font-semibold rounded-full shadow-sm active:scale-95 transition">
+                + Student
+            </button>
         </header>
 
-        <!-- ==================== TAB 1: ROSTER ==================== -->
-        <main id="tab-roster" class="p-4 space-y-3">
-            <!-- Search & Period Filter -->
-            <div class="flex gap-2">
-                <div class="relative flex-1">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-ios-gray text-xs"></i>
-                    <input id="searchInput" type="text" placeholder="Search student or book..." oninput="renderRoster()"
-                           class="w-full pl-8 pr-3 py-2 bg-white rounded-xl text-sm border border-ios-lightGray/70 outline-none focus:ring-2 focus:ring-ios-blue">
-                </div>
-                <select id="periodFilter" onchange="renderRoster()"
-                        class="px-3 py-2 bg-white rounded-xl text-sm font-medium border border-ios-lightGray/70 outline-none focus:ring-2 focus:ring-ios-blue">
-                    <option value="all">All</option>
-                    <option value="P1">P1</option>
-                    <option value="P2">P2</option>
-                    <option value="P3">P3</option>
-                </select>
+        <!-- TAB: ROSTER -->
+        <main id="tab-roster" class="space-y-4">
+
+            <!-- Period Filter Pills (Class-only: P1, P2, P3) -->
+            <div class="flex items-center gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
+                <button data-period="P1" onclick="setPeriodFilter('P1')"
+                        class="period-pill flex-1 py-2 text-xs font-bold rounded-xl transition">P1</button>
+                <button data-period="P2" onclick="setPeriodFilter('P2')"
+                        class="period-pill flex-1 py-2 text-xs font-bold rounded-xl transition">P2</button>
+                <button data-period="P3" onclick="setPeriodFilter('P3')"
+                        class="period-pill flex-1 py-2 text-xs font-bold rounded-xl transition">P3</button>
             </div>
 
-            <!-- Roster List -->
-            <div id="rosterList" class="space-y-2.5"></div>
-        </main>
-
-        <!-- ==================== TAB 2: ALERTS ==================== -->
-        <main id="tab-alerts" class="p-4 space-y-3 hidden">
-            <div class="bg-white rounded-2xl p-3.5 border border-ios-lightGray/70 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-orange-100 text-ios-orange flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-bolt"></i>
+            <!-- Class Weekly Goal Progress Card -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-700">Class Weekly Goal Progress</span>
+                    <span id="classGoalPct" class="text-xs font-extrabold text-ios-blue">0%</span>
                 </div>
-                <div>
-                    <h2 class="text-sm font-bold text-slate-900">Pattern & Pace Alerts</h2>
-                    <p class="text-xs text-ios-gray">Flags big jumps, unusual personal jumps, slowing down, and overdue check-ins.</p>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="classGoalBar" class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center justify-between mt-2 text-[11px] font-medium text-slate-500">
+                    <span id="classGoalPages">0 / 0 pgs this week</span>
+                    <span id="classGoalTarget">Goal: 50 pgs/student/wk</span>
                 </div>
             </div>
-            <div id="alertsList" class="space-y-2.5"></div>
+
+            <!-- Student Roster List -->
+            <div id="rosterList" class="space-y-3"></div>
         </main>
 
-        <!-- ==================== TAB 3: SETTINGS ==================== -->
-        <main id="tab-settings" class="p-4 space-y-4 hidden">
-            <!-- Alert Thresholds -->
-            <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
-                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-sliders text-ios-blue"></i> Alert Thresholds
-                </h2>
+        <!-- TAB: ALERTS -->
+        <section id="tab-alerts" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900">Check-In Alerts</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Students needing a quick comprehension check or nudge.</p>
+            </div>
+            <div id="alertsList" class="space-y-3"></div>
+        </section>
+
+        <!-- TAB: SETTINGS -->
+        <section id="tab-settings" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
+                <h2 class="text-sm font-bold text-slate-900">Alert Thresholds & Goal</h2>
+
                 <div class="flex items-center justify-between">
-                    <label class="text-xs text-slate-700 font-medium">Big Jump Threshold (pages/check)</label>
-                    <input id="jumpThresholdInput" type="number" min="10" max="300" onchange="saveSettings()"
+                    <label class="text-xs text-slate-700 font-medium">Weekly Goal (pages/student/week)</label>
+                    <input id="weeklyGoalInput" type="number" min="5" max="1000" onchange="saveSettings()"
                            class="w-20 px-2.5 py-1.5 bg-ios-bg rounded-xl text-sm font-semibold text-center outline-none focus:ring-2 focus:ring-ios-blue">
                 </div>
+
+                <div class="flex items-center justify-between">
+                    <label class="text-xs text-slate-700 font-medium">Big Jump Threshold (pages/check)</label>
+                    <input id="jumpThresholdInput" type="number" min="1" max="300" onchange="saveSettings()"
+                           class="w-20 px-2.5 py-1.5 bg-ios-bg rounded-xl text-sm font-semibold text-center outline-none focus:ring-2 focus:ring-ios-blue">
+                </div>
+
                 <div class="flex items-center justify-between">
                     <label class="text-xs text-slate-700 font-medium">Low Progress Alert (days since check)</label>
                     <input id="lowDaysInput" type="number" min="1" max="30" onchange="saveSettings()"
@@ -134,246 +142,251 @@
                 </div>
             </div>
 
-            <!-- Google Sheet Sync -->
-            <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-3">
-                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-table text-ios-green"></i> Google Sheet Sync
-                </h2>
-                <p class="text-xs text-ios-gray leading-relaxed">
-                    Every time you tap <strong>Save Check-In</strong>, the app automatically appends a row to your Google Sheet (and still saves locally if Wi-Fi drops).
-                </p>
-                <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-                       onchange="saveSettings()"
-                       class="w-full px-3 py-2 bg-ios-bg rounded-xl text-xs font-mono outline-none focus:bg-white focus:ring-2 focus:ring-ios-blue">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Google Sheet Auto-Sync</h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Optional Apps Script Web App URL for one-way log backups.</p>
+                </div>
+                <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/..." onchange="saveSettings()"
+                       class="w-full px-3 py-2 bg-ios-bg rounded-xl text-xs outline-none focus:ring-2 focus:ring-ios-blue">
             </div>
 
-            <!-- Data Reset -->
-            <div class="bg-white rounded-2xl p-4 border border-ios-lightGray/70 space-y-2">
-                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-database text-ios-gray"></i> Local Data
-                </h2>
-                <button onclick="resetDemoData()" class="w-full py-2.5 rounded-xl bg-red-50 text-ios-red text-xs font-semibold active:scale-[0.98] transition">
-                    Reset Sample Data
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <h2 class="text-sm font-bold text-slate-900">Data Controls</h2>
+                <button onclick="resetDemoData()"
+                        class="w-full py-2.5 bg-red-50 text-ios-red text-xs font-bold rounded-xl active:scale-[0.98] transition">
+                    Reset to Default Demo Data
                 </button>
             </div>
-        </main>
+        </section>
+    </div>
 
-        <!-- Bottom Tab Navigation Bar (iOS Style) -->
-        <nav class="fixed bottom-0 inset-x-0 mx-auto w-full max-w-md z-30 bg-white/90 backdrop-blur-md border-t border-ios-lightGray safe-bottom px-2 pt-2">
-            <div class="grid grid-cols-3 gap-1">
-                <button onclick="switchTab('roster')" id="nav-roster" class="flex flex-col items-center py-1 text-ios-blue">
-                    <i class="fa-solid fa-users text-lg"></i>
-                    <span class="text-[10px] font-semibold mt-0.5">Roster</span>
-                </button>
-                <button onclick="switchTab('alerts')" id="nav-alerts" class="flex flex-col items-center py-1 text-ios-gray relative">
-                    <div class="relative">
-                        <i class="fa-solid fa-bell text-lg"></i>
-                        <span id="alertBadge" class="hidden absolute -top-1 -right-2 min-w-[16px] h-4 px-1 bg-ios-red text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
-                    </div>
-                    <span class="text-[10px] font-semibold mt-0.5">Alerts</span>
-                </button>
-                <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center py-1 text-ios-gray">
-                    <i class="fa-solid fa-gear text-lg"></i>
-                    <span class="text-[10px] font-semibold mt-0.5">Settings</span>
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30">
+        <div class="w-full max-w-md mx-auto flex items-center justify-around py-2 px-4">
+            <button data-tab="roster" onclick="switchTab('roster')"
+                    class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1 text-ios-blue font-semibold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <span class="text-[10px]">Roster</span>
+            </button>
+            <button data-tab="alerts" onclick="switchTab('alerts')"
+                    class="nav-btn relative flex flex-col items-center gap-0.5 px-4 py-1 text-slate-400 font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span id="alertBadge" class="hidden absolute top-0.5 right-3 min-w-[16px] h-4 px-1 bg-ios-red text-white text-[9px] font-bold rounded-full flex items-center justify-center">0</span>
+                <span class="text-[10px]">Alerts</span>
+            </button>
+            <button data-tab="settings" onclick="switchTab('settings')"
+                    class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1 text-slate-400 font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="text-[10px]">Settings</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- QUICK LOG SHEET (Centered) -->
+    <div id="quickLogSheet" class="sheet-overlay sheet-closed pointer-events-none fixed inset-0 left-0 right-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end justify-center">
+        <div class="absolute inset-0" onclick="closeQuickLog()"></div>
+        <div class="sheet-panel relative mx-auto w-full max-w-md bg-white rounded-t-3xl p-5 pb-8 shadow-2xl space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 mb-1"></div>
+
+            <div class="flex items-start justify-between">
+                <div>
+                    <h3 id="qlStudentName" class="text-lg font-extrabold text-slate-900">Student Name</h3>
+                    <p id="qlBookInfo" class="text-xs font-medium text-slate-500">Book Title • 0 / 200 pgs</p>
+                </div>
+                <button onclick="openEditFromQuickLog()" class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl">
+                    Edit
                 </button>
             </div>
-        </nav>
 
-        <!-- ==================== BOTTOM SHEET: QUICK LOG ==================== -->
-        <div id="quickLogSheet" class="fixed inset-0 left-0 right-0 z-50 sheet-closed pointer-events-none flex items-end justify-center">
-            <div onclick="closeQuickLog()" class="sheet-backdrop absolute inset-0 bg-black/40"></div>
-            <div class="sheet-panel relative z-10 w-full max-w-md mx-auto bg-white rounded-t-3xl shadow-2xl pointer-events-auto safe-bottom px-5 pt-3 pb-6 max-h-[90vh] overflow-y-auto">
-                <div class="w-10 h-1.5 bg-ios-lightGray rounded-full mx-auto mb-4"></div>
-                <div class="flex items-start justify-between mb-3">
-                    <div>
-                        <h3 id="qlStudentName" class="text-lg font-bold text-slate-900">Student Name</h3>
-                        <p id="qlBookInfo" class="text-xs text-ios-gray">Book Title • 0 / 200 pgs</p>
-                    </div>
-                    <button onclick="openEditFromQuickLog()" class="text-xs font-semibold text-ios-blue px-2.5 py-1.5 rounded-lg bg-blue-50">
-                        <i class="fa-solid fa-pen mr-1"></i>Edit
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-ios-bg rounded-2xl p-3 border border-slate-100">
+                    <label for="qlPageInput" class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1">Current Page</label>
+                    <input id="qlPageInput" type="number" inputmode="numeric" placeholder="Enter page" oninput="updateQuickLogDelta()"
+                           class="w-full bg-transparent text-2xl font-bold text-slate-900 outline-none">
+                </div>
+                <div id="qlDeltaBox" class="bg-slate-50 rounded-2xl p-3 text-center border border-slate-100 flex flex-col justify-center">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Change</span>
+                    <span id="qlDeltaText" class="text-2xl font-bold text-slate-400">—</span>
+                </div>
+            </div>
+
+            <div id="qlWarnBanner" class="hidden rounded-2xl p-3 bg-orange-50 border border-orange-200 text-xs font-semibold text-orange-800">
+                <span id="qlWarnText"></span>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setQuickNote('Distracted')"
+                            class="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold rounded-full active:scale-95 transition">
+                        Distracted
+                    </button>
+                    <button type="button" onclick="setQuickNote('Forgot book')"
+                            class="px-2.5 py-1.5 bg-red-50 text-ios-red border border-red-200 text-[11px] font-bold rounded-full active:scale-95 transition">
+                        Forgot book
+                    </button>
+                    <button type="button" onclick="setQuickNote('Excellent!')"
+                            class="px-2.5 py-1.5 bg-green-50 text-ios-green border border-green-200 text-[11px] font-bold rounded-full active:scale-95 transition">
+                        Excellent!
                     </button>
                 </div>
-
-                <!-- Page Input & Delta -->
-                <div class="grid grid-cols-3 gap-3 mb-3">
-                    <div class="col-span-2 bg-ios-bg rounded-2xl p-3">
-                        <label class="block text-[10px] font-semibold text-ios-gray uppercase tracking-wider mb-1">Current Page</label>
-                        <input id="qlPageInput" type="number" min="0" oninput="updateQuickLogDelta()"
-                               class="w-full bg-transparent text-2xl font-bold text-slate-900 outline-none">
-                    </div>
-                    <div id="qlDeltaBox" class="bg-green-50 rounded-2xl p-3 text-center border border-green-100">
-                        <span class="block text-[10px] font-semibold text-ios-gray uppercase tracking-wider mb-1">Change</span>
-                        <span id="qlDeltaText" class="text-2xl font-bold text-ios-green">+0</span>
-                    </div>
-                </div>
-
-                <!-- Quick Add Buttons -->
-                <div class="flex gap-2 mb-3">
-                    <button onclick="quickAddPages(10)" class="flex-1 py-2 rounded-xl bg-ios-bg text-xs font-semibold text-slate-700 active:scale-95 transition">+10</button>
-                    <button onclick="quickAddPages(20)" class="flex-1 py-2 rounded-xl bg-ios-bg text-xs font-semibold text-slate-700 active:scale-95 transition">+20</button>
-                    <button onclick="quickAddPages(30)" class="flex-1 py-2 rounded-xl bg-ios-bg text-xs font-semibold text-slate-700 active:scale-95 transition">+30</button>
-                    <button onclick="quickAddPages(50)" class="flex-1 py-2 rounded-xl bg-ios-bg text-xs font-semibold text-slate-700 active:scale-95 transition">+50</button>
-                </div>
-
-                <!-- Live Warning Banner -->
-                <div id="qlWarnBanner" class="hidden mb-3 p-3 rounded-xl bg-orange-50 border border-orange-200 flex items-start gap-2">
-                    <i class="fa-solid fa-triangle-exclamation text-ios-orange mt-0.5 text-sm"></i>
-                    <p id="qlWarnText" class="text-xs font-medium text-orange-800"></p>
-                </div>
-
-                <!-- Note Input -->
-                <textarea id="qlNoteInput" rows="2" placeholder="Optional conference note..."
-                          class="w-full p-3 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue mb-4"></textarea>
-
-                <!-- Action Buttons -->
-                <div class="space-y-2">
-                    <button onclick="saveQuickLog()" class="w-full py-3 rounded-2xl bg-ios-blue text-white font-semibold text-sm shadow-sm active:scale-[0.98] transition">
-                        Save Check-In
-                    </button>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="openHistoryFromQuickLog()" class="py-2.5 rounded-xl bg-ios-bg text-slate-700 font-semibold text-xs">
-                            <i class="fa-solid fa-clock-rotate-left mr-1"></i> History
-                        </button>
-                        <button onclick="archiveAndStartNextBook()" class="py-2.5 rounded-xl bg-green-50 text-ios-green font-semibold text-xs">
-                            <i class="fa-solid fa-check mr-1"></i> Finish Book
-                        </button>
-                    </div>
-                </div>
+                <input id="qlNoteInput" type="text" placeholder="Optional conference note..."
+                       class="w-full px-3.5 py-2.5 bg-ios-bg rounded-2xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
             </div>
-        </div>
 
-        <!-- ==================== BOTTOM SHEET: ADD / EDIT STUDENT & BOOK ==================== -->
-        <div id="studentModalSheet" class="fixed inset-0 left-0 right-0 z-50 sheet-closed pointer-events-none flex items-end justify-center">
-            <div onclick="closeStudentModal()" class="sheet-backdrop absolute inset-0 bg-black/40"></div>
-            <div class="sheet-panel relative z-10 w-full max-w-md mx-auto bg-white rounded-t-3xl shadow-2xl pointer-events-auto safe-bottom px-5 pt-3 pb-6 max-h-[92vh] overflow-y-auto">
-                <div class="w-10 h-1.5 bg-ios-lightGray rounded-full mx-auto mb-4"></div>
-                <h3 id="smTitle" class="text-lg font-bold text-slate-900 mb-4">Add Student</h3>
-                <div class="space-y-3">
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="col-span-2">
-                            <label class="text-xs font-semibold text-ios-gray">Student Name</label>
-                            <input id="smName" type="text" placeholder="e.g. Maya Chen"
-                                   class="w-full mt-1 px-3 py-2 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
-                        </div>
-                        <div>
-                            <label class="text-xs font-semibold text-ios-gray">Period</label>
-                            <select id="smPeriod" class="w-full mt-1 px-3 py-2 bg-ios-bg rounded-xl text-sm outline-none">
-                                <option value="P1">P1</option>
-                                <option value="P2">P2</option>
-                                <option value="P3">P3</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="text-xs font-semibold text-ios-gray">Book Title</label>
-                        <input id="smBookTitle" type="text" placeholder="e.g. Percy Jackson"
-                               class="w-full mt-1 px-3 py-2 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="text-xs font-semibold text-ios-gray">Total Pages</label>
-                            <input id="smTotalPages" type="number" min="1" value="250"
-                                   class="w-full mt-1 px-3 py-2 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
-                        </div>
-                        <div>
-                            <label class="text-xs font-semibold text-ios-gray">Daily Goal (pgs)</label>
-                            <input id="smDailyGoal" type="number" min="1" value="20"
-                                   class="w-full mt-1 px-3 py-2 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
-                        </div>
-                    </div>
-                    <button onclick="saveStudentModal()" class="w-full mt-2 py-3 rounded-2xl bg-ios-blue text-white font-semibold text-sm active:scale-[0.98] transition">
-                        Save Student
-                    </button>
-                </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="saveQuickLog(false)"
+                        class="py-3 bg-slate-900 text-white text-sm font-bold rounded-2xl active:scale-[0.98] transition">
+                    Save
+                </button>
+                <button onclick="saveQuickLog(true)"
+                        class="py-3 bg-ios-blue text-white text-sm font-bold rounded-2xl active:scale-[0.98] transition">
+                    Save & Next →
+                </button>
             </div>
-        </div>
 
-        <!-- ==================== BOTTOM SHEET: HISTORY ==================== -->
-        <div id="historySheet" class="fixed inset-0 left-0 right-0 z-50 sheet-closed pointer-events-none flex items-end justify-center">
-            <div onclick="closeHistory()" class="sheet-backdrop absolute inset-0 bg-black/40"></div>
-            <div class="sheet-panel relative z-10 w-full max-w-md mx-auto bg-white rounded-t-3xl shadow-2xl pointer-events-auto safe-bottom px-5 pt-3 pb-6 max-h-[82vh] flex flex-col">
-                <div class="w-10 h-1.5 bg-ios-lightGray rounded-full mx-auto mb-3 shrink-0"></div>
-                <div class="flex items-center justify-between mb-3 shrink-0">
-                    <h3 id="histTitle" class="text-lg font-bold text-slate-900">Reading History</h3>
-                    <button onclick="closeHistory()" class="text-xs font-semibold text-ios-gray">Close</button>
-                </div>
-                <div id="histList" class="space-y-2 overflow-y-auto flex-1"></div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="openHistoryFromQuickLog()"
+                        class="py-2.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">
+                    History
+                </button>
+                <button onclick="markBookFinished()"
+                        class="py-2.5 bg-green-50 text-ios-green text-xs font-bold rounded-xl">
+                    Finish Book
+                </button>
             </div>
-        </div>
-
-        <!-- Toast Notification -->
-        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
-            Saved!
         </div>
     </div>
 
-    <script>
-        const STORAGE_KEY = 'irt_state_v1';
-        const SETTINGS_KEY = 'irt_settings_v1';
+    <!-- ADD / EDIT STUDENT SHEET (Centered) -->
+    <div id="studentModalSheet" class="sheet-overlay sheet-closed pointer-events-none fixed inset-0 left-0 right-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end justify-center">
+        <div class="absolute inset-0" onclick="closeStudentModal()"></div>
+        <div class="sheet-panel relative mx-auto w-full max-w-md bg-white rounded-t-3xl p-5 pb-8 shadow-2xl space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 mb-1"></div>
+            <h3 id="studentModalTitle" class="text-lg font-extrabold text-slate-900">Add Student</h3>
 
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Student Name</label>
+                    <input id="smName" type="text" placeholder="e.g. Jordan Rivera"
+                           class="w-full px-3.5 py-2.5 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Period</label>
+                        <select id="smPeriod" class="w-full px-3 py-2.5 bg-ios-bg rounded-xl text-sm font-semibold outline-none">
+                            <option value="P1">P1</option>
+                            <option value="P2">P2</option>
+                            <option value="P3">P3</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Total Pages</label>
+                        <input id="smTotalPages" type="number" min="1" value="250"
+                               class="w-full px-3.5 py-2.5 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Book Title</label>
+                    <input id="smBookTitle" type="text" placeholder="e.g. The Outsiders"
+                           class="w-full px-3.5 py-2.5 bg-ios-bg rounded-xl text-sm outline-none focus:ring-2 focus:ring-ios-blue">
+                </div>
+            </div>
+
+            <div class="flex gap-2.5 pt-1">
+                <button id="smDeleteBtn" onclick="deleteStudent()" class="hidden px-4 py-3 bg-red-50 text-ios-red text-xs font-bold rounded-2xl">
+                    Delete
+                </button>
+                <button onclick="saveStudentModal()" class="flex-1 py-3 bg-ios-blue text-white text-sm font-bold rounded-2xl">
+                    Save Student
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY SHEET (Centered) -->
+    <div id="historySheet" class="sheet-overlay sheet-closed pointer-events-none fixed inset-0 left-0 right-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end justify-center">
+        <div class="absolute inset-0" onclick="closeHistory()"></div>
+        <div class="sheet-panel relative mx-auto w-full max-w-md bg-white rounded-t-3xl p-5 pb-8 shadow-2xl space-y-4 max-h-[80vh] flex flex-col">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1"></div>
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 id="histStudentName" class="text-lg font-extrabold text-slate-900">History</h3>
+                    <p id="histBookTitle" class="text-xs font-medium text-slate-500">Book Title</p>
+                </div>
+                <button onclick="closeHistory()" class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl">Done</button>
+            </div>
+            <div id="histList" class="overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 z-[60] pointer-events-none px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-full shadow-lg transition-all duration-200 toast-exit">
+        Saved
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'ir_tracker_students_v3';
+        const SETTINGS_KEY = 'ir_tracker_settings_v3';
+
+        const nowMs = Date.now();
         const defaultStudents = [
             {
-                name: 'Maya Chen',
-                period: 'P1',
-                bookTitle: 'The Lightning Thief',
-                totalPages: 377,
-                currentPage: 145,
-                dailyGoal: 20,
-                lastCheck: new Date(Date.now() - 86400000 * 1).toISOString(),
-                dismissedAlert: false,
+                name: 'Maya Lin', period: 'P1', bookTitle: 'Refugee', currentPage: 112, totalPages: 336,
+                lastCheck: new Date(nowMs - 1 * 86400000).toISOString(), dismissedAlert: false,
                 logs: [
-                    { date: new Date(Date.now() - 86400000 * 5).toISOString(), page: 40, delta: 20, note: 'Good start' },
-                    { date: new Date(Date.now() - 86400000 * 3).toISOString(), page: 62, delta: 22, note: 'Steady pace' },
-                    { date: new Date(Date.now() - 86400000 * 1).toISOString(), page: 145, delta: 83, note: 'Huge jump — check in!' }
-                ],
-                finishedBooks: []
+                    { date: new Date(nowMs - 5 * 86400000).toISOString(), page: 68, delta: 24, note: 'Strong prediction' },
+                    { date: new Date(nowMs - 3 * 86400000).toISOString(), page: 90, delta: 22, note: 'Good pacing' },
+                    { date: new Date(nowMs - 1 * 86400000).toISOString(), page: 112, delta: 22, note: 'Discussed Josef chapter' }
+                ]
             },
             {
-                name: 'Liam Carter',
-                period: 'P1',
-                bookTitle: 'Hatchet',
-                totalPages: 195,
-                currentPage: 98,
-                dailyGoal: 20,
-                lastCheck: new Date(Date.now() - 86400000 * 1).toISOString(),
-                dismissedAlert: false,
+                name: 'Devon Brooks', period: 'P1', bookTitle: 'Long Way Down', currentPage: 48, totalPages: 306,
+                lastCheck: new Date(nowMs - 4 * 86400000).toISOString(), dismissedAlert: false,
                 logs: [
-                    { date: new Date(Date.now() - 86400000 * 5).toISOString(), page: 30, delta: 30, note: '' },
-                    { date: new Date(Date.now() - 86400000 * 3).toISOString(), page: 90, delta: 30, note: '' },
-                    { date: new Date(Date.now() - 86400000 * 1).toISOString(), page: 98, delta: 8, note: 'Slowing down a bit' }
-                ],
-                finishedBooks: []
+                    { date: new Date(nowMs - 6 * 86400000).toISOString(), page: 34, delta: 14, note: 'Started verse novel' },
+                    { date: new Date(nowMs - 4 * 86400000).toISOString(), page: 48, delta: 14, note: '' }
+                ]
             },
             {
-                name: 'Sofia Patel',
-                period: 'P2',
-                bookTitle: 'Wonder',
-                totalPages: 310,
-                currentPage: 180,
-                dailyGoal: 25,
-                lastCheck: new Date().toISOString(),
-                dismissedAlert: false,
+                name: 'Sofia Morales', period: 'P2', bookTitle: 'The Crossover', currentPage: 145, totalPages: 240,
+                lastCheck: new Date(nowMs - 1 * 86400000).toISOString(), dismissedAlert: false,
                 logs: [
-                    { date: new Date(Date.now() - 86400000 * 4).toISOString(), page: 120, delta: 25, note: '' },
-                    { date: new Date(Date.now() - 86400000 * 2).toISOString(), page: 150, delta: 30, note: '' },
-                    { date: new Date().toISOString(), page: 180, delta: 30, note: 'Engaged!' }
-                ],
-                finishedBooks: []
+                    { date: new Date(nowMs - 4 * 86400000).toISOString(), page: 110, delta: 30, note: 'Loving the poetry' },
+                    { date: new Date(nowMs - 1 * 86400000).toISOString(), page: 145, delta: 35, note: 'Great summary' }
+                ]
+            },
+            {
+                name: 'Lucas Kim', period: 'P3', bookTitle: 'Scythe', currentPage: 84, totalPages: 435,
+                lastCheck: new Date(nowMs - 2 * 86400000).toISOString(), dismissedAlert: false,
+                logs: [
+                    { date: new Date(nowMs - 5 * 86400000).toISOString(), page: 56, delta: 28, note: '' },
+                    { date: new Date(nowMs - 2 * 86400000).toISOString(), page: 84, delta: 28, note: 'Hooked on plot' }
+                ]
             }
         ];
 
         let students = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || JSON.parse(JSON.stringify(defaultStudents));
-        let settings = Object.assign({ jumpThreshold: 80, lowDays: 4, sheetUrl: '' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+        let settings = Object.assign({ weeklyGoal: 50, jumpThreshold: 5, lowDays: 3, sheetUrl: '' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
         let activeStudentKey = null;
         let editingStudentKey = null;
+        let currentPeriodFilter = 'P1';
 
         function saveState() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
         }
 
         function saveSettings() {
-            settings.jumpThreshold = parseInt(document.getElementById('jumpThresholdInput').value, 10) || 80;
-            settings.lowDays = parseInt(document.getElementById('lowDaysInput').value, 10) || 4;
+            settings.weeklyGoal = parseInt(document.getElementById('weeklyGoalInput').value, 10) || 50;
+            settings.jumpThreshold = parseInt(document.getElementById('jumpThresholdInput').value, 10) || 5;
+            settings.lowDays = parseInt(document.getElementById('lowDaysInput').value, 10) || 3;
             settings.sheetUrl = document.getElementById('sheetUrlInput').value.trim();
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
             renderRoster();
@@ -381,157 +394,45 @@
         }
 
         function loadSettingsUI() {
-            document.getElementById('jumpThresholdInput').value = settings.jumpThreshold;
-            document.getElementById('lowDaysInput').value = settings.lowDays;
+            document.getElementById('weeklyGoalInput').value = settings.weeklyGoal || 50;
+            document.getElementById('jumpThresholdInput').value = settings.jumpThreshold || 5;
+            document.getElementById('lowDaysInput').value = settings.lowDays || 3;
             document.getElementById('sheetUrlInput').value = settings.sheetUrl || '';
-        }
-
-        function showToast(msg) {
-            const el = document.getElementById('toast');
-            el.textContent = msg;
-            el.classList.remove('opacity-0');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
         }
 
         function findStudent(name, period) {
             return students.find(s => s.name === name && s.period === period);
         }
 
-        function daysSince(isoString) {
-            if (!isoString) return 99;
-            const diffMs = Date.now() - new Date(isoString).getTime();
-            return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        function daysSince(iso) {
+            if (!iso) return 999;
+            return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
         }
 
-        function getStudentReadingPattern(s, excludeLast = false) {
-            const validLogs = (s.logs || []).filter(l => l.delta > 0);
-            const sample = excludeLast && validLogs.length > 0 ? validLogs.slice(0, -1) : validLogs;
+        function getStudentReadingPattern(s, includeLatest = false) {
+            const logs = (s.logs || []).filter(l => typeof l.delta === 'number' && l.delta >= 0);
+            const sample = includeLatest ? logs : logs.slice(0, -1);
             if (sample.length < 2) return null;
-            const total = sample.reduce((sum, l) => sum + l.delta, 0);
-            return { avg: Math.round(total / sample.length), count: sample.length };
+            const avg = Math.round(sample.reduce((a, b) => a + b.delta, 0) / sample.length);
+            return { avg, count: sample.length };
         }
 
         function getStudentStatus(s) {
-            if (s.currentPage >= s.totalPages) {
-                return { code: 'finished', label: 'Finished', badgeClass: 'bg-green-100 text-ios-green', icon: 'fa-circle-check', alert: false, reason: 'Completed book!' };
-            }
-            const lastLog = s.logs && s.logs.length > 0 ? s.logs[s.logs.length - 1] : null;
-            const dSince = daysSince(s.lastCheck);
-            const pattern = getStudentReadingPattern(s, true);
+            const days = daysSince(s.lastCheck);
+            const logs = s.logs || [];
+            const lastLog = logs[logs.length - 1];
+            const pattern = getStudentReadingPattern(s, false);
 
-            if (!s.dismissedAlert && lastLog && lastLog.delta > settings.jumpThreshold && s.currentPage < s.totalPages) {
-                return {
-                    code: 'jump',
-                    label: 'Big Jump',
-                    badgeClass: 'bg-orange-100 text-ios-orange',
-                    icon: 'fa-bolt',
-                    alert: true,
-                    reason: `Logged +${lastLog.delta} pages in one check (threshold: ${settings.jumpThreshold}). Possible skipping.`
-                };
+            if (!s.dismissedAlert && lastLog && lastLog.delta > settings.jumpThreshold && lastLog.page < s.totalPages) {
+                return { type: 'warn', label: `Jump +${lastLog.delta}`, color: 'bg-orange-100 text-orange-700', alert: `Big jump (+${lastLog.delta} pgs) on last check.` };
             }
-            if (!s.dismissedAlert && lastLog && pattern && lastLog.delta >= 25 && lastLog.delta >= pattern.avg * 2.2) {
-                return {
-                    code: 'jump',
-                    label: 'Unusual Jump',
-                    badgeClass: 'bg-orange-100 text-ios-orange',
-                    icon: 'fa-bolt',
-                    alert: true,
-                    reason: `Logged +${lastLog.delta} pgs — much higher than their usual pace (~${pattern.avg} pgs/check).`
-                };
+            if (!s.dismissedAlert && pattern && lastLog && lastLog.delta >= 25 && lastLog.delta >= pattern.avg * 2.2) {
+                return { type: 'warn', label: 'Unusual Jump', color: 'bg-orange-100 text-orange-700', alert: `Unusual jump (+${lastLog.delta} vs ~${pattern.avg} avg).` };
             }
-            if (!s.dismissedAlert && lastLog && pattern && pattern.avg >= 15 && lastLog.delta >= 0 && lastLog.delta <= pattern.avg * 0.45) {
-                return {
-                    code: 'low',
-                    label: 'Slowing Down',
-                    badgeClass: 'bg-amber-100 text-amber-700',
-                    icon: 'fa-arrow-trend-down',
-                    alert: true,
-                    reason: `Only +${lastLog.delta} pgs logged — below their usual pace (~${pattern.avg} pgs/check).`
-                };
+            if (!s.dismissedAlert && days >= settings.lowDays) {
+                return { type: 'low', label: `${days}d ago`, color: 'bg-red-100 text-ios-red', alert: `No check-in for ${days} days.` };
             }
-            if (!s.dismissedAlert && dSince >= settings.lowDays) {
-                return {
-                    code: 'low',
-                    label: 'Low Progress',
-                    badgeClass: 'bg-red-100 text-ios-red',
-                    icon: 'fa-clock',
-                    alert: true,
-                    reason: `No check-in for ${dSince} days (Goal: ${s.dailyGoal} pgs/day).`
-                };
-            }
-            return { code: 'ontrack', label: 'On Track', badgeClass: 'bg-blue-50 text-ios-blue', icon: 'fa-check', alert: false, reason: 'Steady progress.' };
-        }
-
-        function renderRoster() {
-            const q = document.getElementById('searchInput').value.toLowerCase();
-            const p = document.getElementById('periodFilter').value;
-            const listEl = document.getElementById('rosterList');
-            const alertsEl = document.getElementById('alertsList');
-
-            const filtered = students.filter(s => {
-                const matchP = p === 'all' || s.period === p;
-                const matchQ = !q || s.name.toLowerCase().includes(q) || s.bookTitle.toLowerCase().includes(q);
-                return matchP && matchQ;
-            });
-
-            listEl.innerHTML = filtered.map(s => {
-                const st = getStudentStatus(s);
-                const pct = Math.min(100, Math.round((s.currentPage / s.totalPages) * 100));
-                const pattern = getStudentReadingPattern(s, false);
-                return `
-                    <div onclick="openQuickLog('${s.name.replace(/'/g, "\\'")}', '${s.period}')"
-                         class="bg-white rounded-2xl p-3.5 border border-ios-lightGray/70 active:scale-[0.99] transition cursor-pointer">
-                        <div class="flex items-start justify-between gap-2 mb-2">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <h3 class="font-bold text-sm text-slate-900 truncate">${s.name}</h3>
-                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-ios-bg text-ios-gray">${s.period}</span>
-                                </div>
-                                <p class="text-xs text-ios-gray truncate">${s.bookTitle}</p>
-                            </div>
-                            <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-full ${st.badgeClass}">
-                                <i class="fa-solid ${st.icon} mr-1"></i>${st.label}
-                            </span>
-                        </div>
-                        <div class="w-full h-2 bg-ios-bg rounded-full overflow-hidden mb-1.5">
-                            <div class="h-full bg-ios-blue rounded-full transition-all" style="width:${pct}%"></div>
-                        </div>
-                        <div class="flex items-center justify-between text-[11px] text-ios-gray">
-                            <span>${s.currentPage} / ${s.totalPages} pgs (${pct}%)</span>
-                            <span>${pattern ? `Avg ~${pattern.avg} pgs/check` : 'Building pattern'}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('') || `<p class="text-center text-xs text-ios-gray py-8">No students match your filter.</p>`;
-
-            const alerts = students.map(s => ({ s, st: getStudentStatus(s) })).filter(x => x.st.alert);
-            const badge = document.getElementById('alertBadge');
-            if (alerts.length > 0) {
-                badge.textContent = alerts.length;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
-
-            alertsEl.innerHTML = alerts.map(({ s, st }) => `
-                <div class="bg-white rounded-2xl p-3.5 border border-ios-lightGray/70">
-                    <div class="flex items-start justify-between gap-2 mb-1.5">
-                        <div>
-                            <h3 class="font-bold text-sm text-slate-900">${s.name} <span class="text-xs font-normal text-ios-gray">(${s.period})</span></h3>
-                            <p class="text-xs text-ios-gray">${s.bookTitle}</p>
-                        </div>
-                        <span class="text-[10px] font-bold px-2 py-1 rounded-full ${st.badgeClass}">
-                            <i class="fa-solid ${st.icon} mr-1"></i>${st.label}
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-700 mb-3">${st.reason}</p>
-                    <div class="flex gap-2">
-                        <button onclick="openQuickLog('${s.name.replace(/'/g, "\\'")}', '${s.period}')" class="flex-1 py-2 rounded-xl bg-ios-blue text-white text-xs font-semibold">Check In</button>
-                        <button onclick="dismissAlert('${s.name.replace(/'/g, "\\'")}', '${s.period}')" class="px-3 py-2 rounded-xl bg-ios-bg text-ios-gray text-xs font-semibold">Dismiss</button>
-                    </div>
-                </div>
-            `).join('') || `<div class="bg-white rounded-2xl p-6 text-center border border-ios-lightGray/70"><i class="fa-solid fa-circle-check text-ios-green text-2xl mb-2"></i><p class="text-xs text-ios-gray">All caught up! No active alerts.</p></div>`;
+            return { type: 'ok', label: days === 0 ? 'Today' : `${days}d ago`, color: 'bg-green-100 text-green-700', alert: null };
         }
 
         function dismissAlert(name, period) {
@@ -540,17 +441,158 @@
             s.dismissedAlert = true;
             saveState();
             renderRoster();
+            showToast('Alert dismissed');
+        }
+
+        function getFilteredStudents() {
+            return students.filter(s => s.period === currentPeriodFilter);
+        }
+
+        function setPeriodFilter(period) {
+            currentPeriodFilter = period;
+            document.querySelectorAll('.period-pill').forEach(btn => {
+                const active = btn.dataset.period === period;
+                btn.className = active
+                    ? 'period-pill flex-1 py-2 text-xs font-bold rounded-xl bg-ios-blue text-white shadow-sm transition'
+                    : 'period-pill flex-1 py-2 text-xs font-bold rounded-xl text-slate-600 hover:bg-slate-100 transition';
+            });
+            renderRoster();
         }
 
         function switchTab(tab) {
             ['roster', 'alerts', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-                const nav = document.getElementById(`nav-${t}`);
-                nav.classList.toggle('text-ios-blue', t === tab);
-                nav.classList.toggle('text-ios-gray', t !== tab);
             });
-            const titles = { roster: 'Reading Tracker', alerts: 'Pattern Alerts', settings: 'Settings' };
-            document.getElementById('headerTitle').textContent = titles[tab];
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.classList.toggle('text-ios-blue', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('text-slate-400', !active);
+                btn.classList.toggle('font-medium', !active);
+            });
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('toast-exit');
+            el.classList.add('toast-enter');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('toast-enter');
+                el.classList.add('toast-exit');
+            }, 2100);
+        }
+
+        function renderRoster() {
+            const listEl = document.getElementById('rosterList');
+            const alertsEl = document.getElementById('alertsList');
+            const filtered = getFilteredStudents();
+
+            // Update Class Weekly Goal Progress
+            const weekAgo = Date.now() - 7 * 86400000;
+            const weeklyPages = filtered.reduce((sum, s) => {
+                return sum + (s.logs || []).filter(l => new Date(l.date).getTime() >= weekAgo && l.delta > 0).reduce((a, b) => a + b.delta, 0);
+            }, 0);
+            const targetPages = filtered.length * (settings.weeklyGoal || 50);
+            const goalPct = targetPages > 0 ? Math.min(100, Math.round((weeklyPages / targetPages) * 100)) : 0;
+
+            document.getElementById('classGoalPct').textContent = `${goalPct}%`;
+            document.getElementById('classGoalBar').style.width = `${goalPct}%`;
+            document.getElementById('classGoalPages').textContent = `${weeklyPages} / ${targetPages} pgs this week`;
+            document.getElementById('classGoalTarget').textContent = `Goal: ${settings.weeklyGoal || 50} pgs/student/wk`;
+
+            // Render student cards
+            listEl.innerHTML = filtered.map(s => {
+                const st = getStudentStatus(s);
+                const pct = Math.min(100, Math.round((s.currentPage / Math.max(1, s.totalPages)) * 100));
+                const pattern = getStudentReadingPattern(s, true);
+                const safeName = s.name.replace(/'/g, "\\'");
+
+                return `
+                    <div onclick="openQuickLog('${safeName}', '${s.period}')"
+                         class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 active:scale-[0.99] transition cursor-pointer space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-sm font-bold text-slate-900">${s.name}</h3>
+                                    <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md">${s.period}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">${s.bookTitle}</p>
+                            </div>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full whitespace-nowrap ${st.color}">${st.label}</span>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-ios-blue rounded-full transition-all" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                                <span>${s.currentPage} / ${s.totalPages} pgs (${pct}%)</span>
+                                <span>${pattern ? `Avg ~${pattern.avg} pgs/check` : 'Building pattern'}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-1" onclick="event.stopPropagation()">
+                            <button onclick="openQuickLog('${safeName}', '${s.period}')"
+                                    class="py-1.5 bg-ios-blue/10 text-ios-blue text-[11px] font-bold rounded-xl">
+                                Check In
+                            </button>
+                            <button onclick="openHistoryForStudent('${safeName}', '${s.period}')"
+                                    class="py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-xl">
+                                History
+                            </button>
+                            <button onclick="openEditForStudent('${safeName}', '${s.period}')"
+                                    class="py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-xl">
+                                Edit
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('') || `
+                <div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-100">
+                    No students in ${currentPeriodFilter}. Tap <strong>+ Student</strong> to add one.
+                </div>
+            `;
+
+            // Render alerts across all students
+            const alerts = students
+                .map(s => ({ s, st: getStudentStatus(s) }))
+                .filter(x => x.st.alert);
+
+            const badge = document.getElementById('alertBadge');
+            if (alerts.length > 0) {
+                badge.textContent = alerts.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            alertsEl.innerHTML = alerts.map(({ s, st }) => {
+                const safeName = s.name.replace(/'/g, "\\'");
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">${s.name} <span class="text-xs font-medium text-slate-400">(${s.period})</span></h3>
+                                <p class="text-xs text-slate-600 mt-0.5">${st.alert}</p>
+                            </div>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${st.color}">${st.label}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openQuickLog('${safeName}', '${s.period}')"
+                                    class="flex-1 py-2 bg-ios-blue text-white text-xs font-bold rounded-xl">Check In</button>
+                            <button onclick="dismissAlert('${safeName}', '${s.period}')"
+                                    class="px-3.5 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Dismiss</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') || `
+                <div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-100">
+                    All caught up! No active alerts right now.
+                </div>
+            `;
         }
 
         function openQuickLog(name, period) {
@@ -559,12 +601,16 @@
             activeStudentKey = { name, period };
             document.getElementById('qlStudentName').textContent = `${s.name} (${s.period})`;
             document.getElementById('qlBookInfo').textContent = `${s.bookTitle} • ${s.currentPage} / ${s.totalPages} pgs`;
-            document.getElementById('qlPageInput').value = s.currentPage;
+            const pageInput = document.getElementById('qlPageInput');
+            pageInput.value = '';
+            pageInput.placeholder = `Last: ${s.currentPage}`;
             document.getElementById('qlNoteInput').value = '';
             updateQuickLogDelta();
+
             const sheet = document.getElementById('quickLogSheet');
             sheet.classList.remove('sheet-closed', 'pointer-events-none');
             sheet.classList.add('sheet-open');
+            setTimeout(() => pageInput.focus(), 140);
         }
 
         function closeQuickLog() {
@@ -573,59 +619,79 @@
             sheet.classList.add('sheet-closed', 'pointer-events-none');
         }
 
-        function quickAddPages(amount) {
-            const input = document.getElementById('qlPageInput');
-            input.value = (parseInt(input.value, 10) || 0) + amount;
-            updateQuickLogDelta();
+        function setQuickNote(noteText) {
+            const input = document.getElementById('qlNoteInput');
+            const current = input.value.trim();
+            if (!current) {
+                input.value = noteText;
+            } else if (!current.includes(noteText)) {
+                input.value = `${current} • ${noteText}`;
+            }
+            input.focus();
         }
 
         function updateQuickLogDelta() {
             const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
             if (!s) return;
-            const val = parseInt(document.getElementById('qlPageInput').value, 10) || 0;
-            const delta = val - s.currentPage;
+
+            const raw = document.getElementById('qlPageInput').value.trim();
             const deltaEl = document.getElementById('qlDeltaText');
             const deltaBox = document.getElementById('qlDeltaBox');
             const warnBanner = document.getElementById('qlWarnBanner');
             const warnText = document.getElementById('qlWarnText');
 
+            if (raw === '') {
+                deltaEl.textContent = '—';
+                deltaEl.className = 'text-2xl font-bold text-slate-400';
+                deltaBox.className = 'bg-slate-50 rounded-2xl p-3 text-center border border-slate-100 flex flex-col justify-center';
+                warnBanner.classList.add('hidden');
+                return;
+            }
+
+            const val = parseInt(raw, 10) || 0;
+            const delta = val - s.currentPage;
             deltaEl.textContent = `${delta >= 0 ? '+' : ''}${delta}`;
             const pattern = getStudentReadingPattern(s, false);
 
             if (delta < 0) {
                 deltaEl.className = 'text-2xl font-bold text-ios-red';
-                deltaBox.className = 'bg-red-50 rounded-2xl p-3 text-center border border-red-100';
+                deltaBox.className = 'bg-red-50 rounded-2xl p-3 text-center border border-red-100 flex flex-col justify-center';
                 warnBanner.classList.remove('hidden');
                 warnText.textContent = `Heads up: Page ${val} is lower than last logged (${s.currentPage}).`;
             } else if (delta > settings.jumpThreshold && val < s.totalPages) {
                 deltaEl.className = 'text-2xl font-bold text-ios-orange';
-                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-100';
+                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-100 flex flex-col justify-center';
                 warnBanner.classList.remove('hidden');
                 warnText.textContent = `Big jump (+${delta} pgs). Consider a quick comprehension check!`;
             } else if (pattern && delta >= 25 && delta >= pattern.avg * 2.2) {
                 deltaEl.className = 'text-2xl font-bold text-ios-orange';
-                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-100';
+                deltaBox.className = 'bg-orange-50 rounded-2xl p-3 text-center border border-orange-100 flex flex-col justify-center';
                 warnBanner.classList.remove('hidden');
-                warnText.textContent = `Unusual jump (+${delta} pgs vs. their ~${pattern.avg} pg average).`;
-            } else if (pattern && pattern.avg >= 15 && delta >= 0 && delta <= pattern.avg * 0.45) {
-                deltaEl.className = 'text-2xl font-bold text-amber-600';
-                deltaBox.className = 'bg-amber-50 rounded-2xl p-3 text-center border border-amber-100';
-                warnBanner.classList.remove('hidden');
-                warnText.textContent = `Slowing down (+${delta} pgs vs. their ~${pattern.avg} pg average).`;
+                warnText.textContent = `Unusual jump (+${delta} pgs vs. ~${pattern.avg} pg average).`;
             } else {
                 deltaEl.className = 'text-2xl font-bold text-ios-green';
-                deltaBox.className = 'bg-green-50 rounded-2xl p-3 text-center border border-green-100';
+                deltaBox.className = 'bg-green-50 rounded-2xl p-3 text-center border border-green-100 flex flex-col justify-center';
                 warnBanner.classList.add('hidden');
             }
         }
 
-        function saveQuickLog() {
+        function saveQuickLog(goToNext = false) {
             const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
             if (!s) return;
-            const newPage = parseInt(document.getElementById('qlPageInput').value, 10) || 0;
+
+            const raw = document.getElementById('qlPageInput').value.trim();
+            if (raw === '') {
+                showToast('Please enter a page number');
+                return;
+            }
+
+            const newPage = parseInt(raw, 10) || 0;
             const note = document.getElementById('qlNoteInput').value.trim();
             const delta = newPage - s.currentPage;
             const now = new Date().toISOString();
+
+            const filtered = getFilteredStudents();
+            const currentIdx = filtered.findIndex(st => st.name === s.name && st.period === s.period);
 
             s.currentPage = newPage;
             s.lastCheck = now;
@@ -635,48 +701,64 @@
 
             saveState();
             renderRoster();
-            closeQuickLog();
-            showToast('Check-in saved!');
-
             syncLogToSheet({ name: s.name, period: s.period, bookTitle: s.bookTitle, page: newPage, delta, note, date: now });
+
+            if (goToNext && filtered.length > 1) {
+                const nextStudent = filtered[(currentIdx + 1) % filtered.length];
+                openQuickLog(nextStudent.name, nextStudent.period);
+                showToast(`Saved! Next: ${nextStudent.name}`);
+            } else {
+                closeQuickLog();
+                showToast('Check-in saved!');
+            }
+        }
+
+        function markBookFinished() {
+            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
+            if (!s) return;
+            const now = new Date().toISOString();
+            const delta = Math.max(0, s.totalPages - s.currentPage);
+            s.currentPage = s.totalPages;
+            s.lastCheck = now;
+            s.dismissedAlert = true;
+            if (!s.logs) s.logs = [];
+            s.logs.push({ date: now, page: s.totalPages, delta, note: 'Finished book!' });
+            saveState();
+            renderRoster();
+            closeQuickLog();
+            showToast(`${s.name} finished ${s.bookTitle}!`);
         }
 
         function syncLogToSheet(payload) {
             if (!settings.sheetUrl) return;
-            fetch(settings.sheetUrl, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }).catch(() => {});
+            try {
+                fetch(settings.sheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                // Silent fail for offline classroom use
+            }
         }
 
-        function archiveAndStartNextBook() {
-            const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
-            if (!s) return;
-            if (!s.finishedBooks) s.finishedBooks = [];
-            s.finishedBooks.push({ title: s.bookTitle, totalPages: s.totalPages, finishedAt: new Date().toISOString() });
-            s.bookTitle = 'TBD';
-            s.totalPages = 200;
-            s.currentPage = 0;
-            s.logs = [];
-            saveState();
-            renderRoster();
-            openEditFromQuickLog();
-            showToast('Archived! Pick next book.');
-        }
-
-        function openAddStudentModal() {
+        function openAddStudent() {
             editingStudentKey = null;
-            document.getElementById('smTitle').textContent = 'Add Student';
+            document.getElementById('studentModalTitle').textContent = 'Add Student';
             document.getElementById('smName').value = '';
-            document.getElementById('smPeriod').value = 'P1';
+            document.getElementById('smPeriod').value = currentPeriodFilter;
             document.getElementById('smBookTitle').value = '';
-            document.getElementById('smTotalPages').value = 250;
-            document.getElementById('smDailyGoal').value = 20;
+            document.getElementById('smTotalPages').value = '250';
+            document.getElementById('smDeleteBtn').classList.add('hidden');
             const sheet = document.getElementById('studentModalSheet');
             sheet.classList.remove('sheet-closed', 'pointer-events-none');
             sheet.classList.add('sheet-open');
+        }
+
+        function openEditForStudent(name, period) {
+            activeStudentKey = { name, period };
+            openEditFromQuickLog();
         }
 
         function openEditFromQuickLog() {
@@ -684,12 +766,12 @@
             if (!s) return;
             closeQuickLog();
             editingStudentKey = { name: s.name, period: s.period };
-            document.getElementById('smTitle').textContent = 'Edit Student & Book';
+            document.getElementById('studentModalTitle').textContent = 'Edit Student';
             document.getElementById('smName').value = s.name;
             document.getElementById('smPeriod').value = s.period;
             document.getElementById('smBookTitle').value = s.bookTitle;
             document.getElementById('smTotalPages').value = s.totalPages;
-            document.getElementById('smDailyGoal').value = s.dailyGoal;
+            document.getElementById('smDeleteBtn').classList.remove('hidden');
             const sheet = document.getElementById('studentModalSheet');
             sheet.classList.remove('sheet-closed', 'pointer-events-none');
             sheet.classList.add('sheet-open');
@@ -705,12 +787,12 @@
             const name = document.getElementById('smName').value.trim();
             const period = document.getElementById('smPeriod').value;
             const bookTitle = document.getElementById('smBookTitle').value.trim() || 'Untitled Book';
-            const totalPages = parseInt(document.getElementById('smTotalPages').value, 10) || 200;
-            const dailyGoal = parseInt(document.getElementById('smDailyGoal').value, 10) || 20;
+            const totalPages = Math.max(1, parseInt(document.getElementById('smTotalPages').value, 10) || 250);
             if (!name) {
-                showToast('Please enter a name');
+                showToast('Please enter a student name');
                 return;
             }
+
             if (editingStudentKey) {
                 const s = findStudent(editingStudentKey.name, editingStudentKey.period);
                 if (s) {
@@ -718,35 +800,57 @@
                     s.period = period;
                     s.bookTitle = bookTitle;
                     s.totalPages = totalPages;
-                    s.dailyGoal = dailyGoal;
                 }
+                showToast('Student updated');
             } else {
                 students.push({
-                    name, period, bookTitle, totalPages, currentPage: 0, dailyGoal,
-                    lastCheck: new Date().toISOString(), dismissedAlert: false, logs: [], finishedBooks: []
+                    name, period, bookTitle, currentPage: 0, totalPages,
+                    lastCheck: new Date().toISOString(), dismissedAlert: false, logs: []
                 });
+                currentPeriodFilter = period;
+                showToast('Student added');
             }
+
             saveState();
-            renderRoster();
             closeStudentModal();
-            showToast('Student saved');
+            setPeriodFilter(currentPeriodFilter);
+        }
+
+        function deleteStudent() {
+            if (!editingStudentKey) return;
+            students = students.filter(s => !(s.name === editingStudentKey.name && s.period === editingStudentKey.period));
+            saveState();
+            closeStudentModal();
+            renderRoster();
+            showToast('Student removed');
+        }
+
+        function openHistoryForStudent(name, period) {
+            activeStudentKey = { name, period };
+            openHistoryFromQuickLog();
         }
 
         function openHistoryFromQuickLog() {
             const s = activeStudentKey ? findStudent(activeStudentKey.name, activeStudentKey.period) : null;
             if (!s) return;
             closeQuickLog();
-            document.getElementById('histTitle').textContent = `${s.name} • History`;
-            const list = document.getElementById('histList');
-            const logs = (s.logs || []).slice().reverse();
-            list.innerHTML = logs.map(l => `
-                <div class="p-3 rounded-xl bg-ios-bg flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold text-slate-900">Page ${l.page} <span class="text-ios-green">(+${l.delta})</span></p>
-                        <p class="text-[11px] text-ios-gray">${new Date(l.date).toLocaleDateString()}${l.note ? ` • ${l.note}` : ''}</p>
+            document.getElementById('histStudentName').textContent = `${s.name} (${s.period})`;
+            document.getElementById('histBookTitle').textContent = s.bookTitle;
+
+            const logs = [...(s.logs || [])].reverse();
+            document.getElementById('histList').innerHTML = logs.map(l => {
+                const d = new Date(l.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                return `
+                    <div class="bg-ios-bg rounded-2xl p-3 flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-slate-900">Page ${l.page} <span class="text-ios-blue">(${l.delta >= 0 ? '+' : ''}${l.delta})</span></div>
+                            ${l.note ? `<p class="text-[11px] text-slate-600 mt-0.5">${l.note}</p>` : ''}
+                        </div>
+                        <span class="text-[10px] font-semibold text-slate-400 whitespace-nowrap">${d}</span>
                     </div>
-                </div>
-            `).join('') || `<p class="text-xs text-ios-gray text-center py-6">No check-ins yet.</p>`;
+                `;
+            }).join('') || `<p class="text-xs text-slate-500 text-center py-6">No check-ins logged yet.</p>`;
+
             const sheet = document.getElementById('historySheet');
             sheet.classList.remove('sheet-closed', 'pointer-events-none');
             sheet.classList.add('sheet-open');
@@ -760,14 +864,17 @@
 
         function resetDemoData() {
             students = JSON.parse(JSON.stringify(defaultStudents));
+            settings = { weeklyGoal: 50, jumpThreshold: 5, lowDays: 3, sheetUrl: '' };
             saveState();
-            renderRoster();
-            showToast('Sample data restored');
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            loadSettingsUI();
+            setPeriodFilter('P1');
+            showToast('Demo data restored');
         }
 
         window.onload = function () {
             loadSettingsUI();
-            renderRoster();
+            setPeriodFilter('P1');
         };
     </script>
 </body>
