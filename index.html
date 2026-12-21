@@ -112,6 +112,36 @@
             <div id="alertsList" class="space-y-3"></div>
         </section>
 
+        <!-- INSIGHTS TAB -->
+        <section id="tab-insights" class="hidden space-y-4">
+            <!-- 1. Class Velocity & Goal Comparison -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Class Velocity &amp; Goal Comparison</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Average pages read in the last 7 days per student vs. weekly goal.</p>
+                </div>
+                <div id="insightsVelocityList" class="space-y-3"></div>
+            </div>
+
+            <!-- 3. Reading Pace Distribution -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Reading Pace Distribution</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Students grouped by average pages per log and finish momentum.</p>
+                </div>
+                <div id="insightsPaceList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 5. Books in Rotation -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Books in Rotation</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Most-read titles and average completion in the selected period.</p>
+                </div>
+                <div id="insightsBooksList" class="space-y-2.5"></div>
+            </div>
+        </section>
+
         <!-- SETTINGS TAB -->
         <section id="tab-settings" class="hidden space-y-4">
             <!-- Manage Classes -->
@@ -146,6 +176,34 @@
                 <input id="webhookUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
                        onchange="saveSettingsFromUI()"
                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+            </div>
+
+            <!-- Goal & Alert Thresholds -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Goals &amp; Alerts</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Customize weekly reading goals and alert thresholds.</p>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Weekly Goal (pgs)</label>
+                        <input id="weeklyGoalInput" type="number" min="1" value="50"
+                               onchange="saveSettingsFromUI()"
+                               class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Min Pages Alert</label>
+                        <input id="minPagesAlertInput" type="number" min="0" value="0"
+                               onchange="saveSettingsFromUI()"
+                               class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alert After (days)</label>
+                        <input id="staleDaysInput" type="number" min="0" value="3"
+                               onchange="saveSettingsFromUI()"
+                               class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                    </div>
+                </div>
             </div>
 
             <!-- Bulk Add Students -->
@@ -187,7 +245,7 @@
 
     <!-- Bottom Tab Bar -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-md border-t border-slate-200/80">
-        <div class="max-w-lg mx-auto grid grid-cols-3">
+        <div class="max-w-lg mx-auto grid grid-cols-4">
             <button id="tabBtn-roster" type="button" onclick="switchTab('roster')"
                     class="tab-btn active py-3 flex flex-col items-center gap-0.5 text-[10px] font-bold">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -202,6 +260,13 @@
                 </svg>
                 Alerts
                 <span id="alertBadge" class="hidden absolute top-2 right-[32%] min-w-[16px] h-4 px-1 bg-ios-red text-white text-[9px] font-bold rounded-full flex items-center justify-center">0</span>
+            </button>
+            <button id="tabBtn-insights" type="button" onclick="switchTab('insights')"
+                    class="tab-btn py-3 flex flex-col items-center gap-0.5 text-[10px] font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 16v-5m5 5V7m5 9v-3"/>
+                </svg>
+                Insights
             </button>
             <button id="tabBtn-settings" type="button" onclick="switchTab('settings')"
                     class="tab-btn py-3 flex flex-col items-center gap-0.5 text-[10px] font-bold">
@@ -423,7 +488,10 @@
             selectedPeriod: 'Period 4',
             settings: {
                 syncEnabled: false,
-                sheetWebhookUrl: DEFAULT_WEBHOOK
+                sheetWebhookUrl: DEFAULT_WEBHOOK,
+                weeklyGoalPages: 50,
+                minPagesAlert: 0,
+                staleCheckInDays: 3
             },
             students: [
                 { id: 's1', name: 'Maya Lin', period: 'Period 4', book: 'The Outsiders', currentPage: 112, totalPages: 180, lastCheckIn: todayKey(), logs: [] },
@@ -669,6 +737,70 @@
             return 'needs_checkin';
         }
 
+        function getStudentReadingHabits(student) {
+            const logs = Array.isArray(student.logs) ? student.logs : [];
+            const positiveDeltas = logs
+                .map(l => Number(l.delta))
+                .filter(d => Number.isFinite(d) && d > 0);
+            const checkInCount = positiveDeltas.length;
+            const avgPace = checkInCount > 0
+                ? Math.round(positiveDeltas.reduce((a, b) => a + b, 0) / checkInCount)
+                : 0;
+
+            const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            const weeklyPages = logs.reduce((sum, l) => {
+                const delta = Number(l.delta);
+                if (!Number.isFinite(delta) || delta <= 0) return sum;
+                const ts = Date.parse(l.date);
+                if (Number.isFinite(ts) && ts < sevenDaysAgoMs) return sum;
+                return sum + delta;
+            }, 0);
+
+            const total = Math.max(1, Number(student.totalPages) || 1);
+            const current = Math.min(total, Math.max(0, Number(student.currentPage) || 0));
+            const remaining = Math.max(0, total - current);
+            const estCheckInsLeft = remaining > 0 && avgPace > 0
+                ? Math.ceil(remaining / avgPace)
+                : 0;
+
+            return { checkInCount, avgPace, weeklyPages, estCheckInsLeft };
+        }
+
+        function getEstimatedFinishText(student) {
+            const total = Math.max(1, Number(student.totalPages) || 1);
+            const current = Math.min(total, Math.max(0, Number(student.currentPage) || 0));
+            const remaining = total - current;
+            if (remaining <= 0) return 'Finished';
+
+            const logs = Array.isArray(student.logs) ? student.logs : [];
+            const positiveDeltas = logs
+                .map(l => Number(l.delta))
+                .filter(d => Number.isFinite(d) && d > 0);
+
+            if (positiveDeltas.length === 0) return 'Est. finish: need more logs';
+
+            const avgPagesPerCheckIn = positiveDeltas.reduce((a, b) => a + b, 0) / positiveDeltas.length;
+            const checkInsNeeded = Math.ceil(remaining / avgPagesPerCheckIn);
+
+            // Estimate cadence in days between check-ins from log dates (default 3.5 days)
+            let cadenceDays = 3.5;
+            const datedLogs = logs
+                .map(l => Date.parse(l.date))
+                .filter(ts => Number.isFinite(ts))
+                .sort((a, b) => a - b);
+            if (datedLogs.length >= 2) {
+                const spanDays = (datedLogs[datedLogs.length - 1] - datedLogs[0]) / (1000 * 60 * 60 * 24);
+                const intervals = datedLogs.length - 1;
+                if (spanDays > 0 && intervals > 0) {
+                    cadenceDays = Math.max(1, Math.min(14, spanDays / intervals));
+                }
+            }
+
+            const estDate = new Date(Date.now() + checkInsNeeded * cadenceDays * 24 * 60 * 60 * 1000);
+            const label = estDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return `Est. finish: ${label}`;
+        }
+
         function renderRoster() {
             renderPeriodBar();
             const container = document.getElementById('tab-roster');
@@ -678,7 +810,7 @@
             if (!listEl) return;
 
             const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
-            const weeklyGoalPerStudent = 50;
+            const weeklyGoalPerStudent = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
             const goalTotal = Math.max(1, periodStudents.length * weeklyGoalPerStudent);
             const totalPagesRead = periodStudents.reduce((sum, s) => sum + (Number(s.currentPage) || 0), 0);
             const goalPct = Math.min(100, Math.round((totalPagesRead / goalTotal) * 100));
@@ -686,9 +818,11 @@
             const goalPctEl = document.getElementById('classGoalPct');
             const goalBarEl = document.getElementById('classGoalBar');
             const goalPagesEl = document.getElementById('classGoalPages');
+            const goalTargetEl = document.getElementById('classGoalTarget');
             if (goalPctEl) goalPctEl.textContent = `${goalPct}%`;
             if (goalBarEl) goalBarEl.style.width = `${goalPct}%`;
             if (goalPagesEl) goalPagesEl.textContent = `${totalPagesRead} / ${goalTotal} pgs this week`;
+            if (goalTargetEl) goalTargetEl.textContent = `Goal: ${weeklyGoalPerStudent} pgs/student/wk`;
 
             const checkedInCount = periodStudents.filter(s => getStudentStatus(s) !== 'needs_checkin').length;
             const banner = document.getElementById('classSummaryBanner');
@@ -709,6 +843,10 @@
                 const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
                 const pct = Math.round((current / total) * 100);
                 const status = getStudentStatus(s);
+                const habits = getStudentReadingHabits(s);
+                const habitSummary = habits.checkInCount > 0
+                    ? `Avg ${habits.avgPace} pg/log • ${habits.weeklyPages} pg/7d${habits.estCheckInsLeft ? ` • ~${habits.estCheckInsLeft} logs left` : ''}`
+                    : 'No reading habit data yet';
                 const badge = status === 'finished'
                     ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
                     : status === 'checked_in'
@@ -733,6 +871,7 @@
                             <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                                 <div class="h-full bg-ios-blue rounded-full" style="width:${pct}%"></div>
                             </div>
+                            <div class="text-[11px] font-medium text-slate-400">${escapeHtml(getEstimatedFinishText(s))}</div>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5 pt-1" onclick="event.stopPropagation()">
                             <button type="button" onclick="openHistory('${escapeHtml(s.id)}')"
@@ -752,12 +891,28 @@
         function updateAlertBadge() {
             const badge = document.getElementById('alertBadge');
             const alertsList = document.getElementById('alertsList');
+            const minPagesThreshold = Math.max(0, Number(state.settings.minPagesAlert) || 0);
+            const staleDaysThreshold = Math.max(0, Number(state.settings.staleCheckInDays) || 0);
+            const todayMs = new Date(`${todayKey()}T00:00:00`).getTime();
+
             const alerts = state.students.filter(s => {
                 const total = Math.max(1, Number(s.totalPages) || 1);
                 const current = Number(s.currentPage) || 0;
-                const nearEnd = current < total && (total - current) <= 25;
-                const needsCheck = s.lastCheckIn !== todayKey() && current < total;
-                return nearEnd || needsCheck;
+                const habits = getStudentReadingHabits(s);
+                const lowPages = current < total && minPagesThreshold > 0 && habits.weeklyPages < minPagesThreshold;
+                let needsCheck = false;
+                if (current < total) {
+                    if (!s.lastCheckIn) {
+                        needsCheck = true;
+                    } else if (staleDaysThreshold <= 0) {
+                        needsCheck = s.lastCheckIn !== todayKey();
+                    } else {
+                        const lastMs = new Date(`${s.lastCheckIn}T00:00:00`).getTime();
+                        const daysSince = Number.isNaN(lastMs) ? staleDaysThreshold : Math.floor((todayMs - lastMs) / 86400000);
+                        needsCheck = daysSince >= staleDaysThreshold;
+                    }
+                }
+                return lowPages || needsCheck;
             });
 
             if (badge) {
@@ -788,78 +943,125 @@
         }
 
         function switchTab(tab) {
-            ['roster', 'alerts', 'settings'].forEach(t => {
+            ['roster', 'alerts', 'insights', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
                 document.getElementById(`tabBtn-${t}`)?.classList.toggle('active', t === tab);
             });
             if (tab === 'alerts') updateAlertBadge();
+            if (tab === 'insights') renderInsights();
             if (tab === 'settings') renderSettingsUI();
         }
 
-        function openQuickLog(studentId) {
-            const student = state.students.find(s => s.id === studentId);
-            if (!student) return;
-            activeStudentKey = studentId;
-            const lastPage = Number(student.currentPage) || 0;
-            document.getElementById('quickLogName').textContent = student.name;
-            document.getElementById('quickLogBook').textContent = `${student.book || 'No book'} • ${lastPage}/${student.totalPages} pages`;
-            const pageInput = document.getElementById('quickPageInput');
-            pageInput.value = '';
-            pageInput.placeholder = String(lastPage);
-            document.getElementById('quickNoteInput').value = '';
-            const modal = document.getElementById('quickLogModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
+        function renderInsights() {
+            const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
 
-        function closeQuickLog() {
-            const modal = document.getElementById('quickLogModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            activeStudentKey = null;
-        }
+            // 1. Class Velocity & Goal Comparison
+            const velocityEl = document.getElementById('insightsVelocityList');
+            if (velocityEl) {
+                const rows = state.classes.map(cls => {
+                    const students = state.students.filter(s => s.period === cls);
+                    const count = students.length;
+                    const total7d = students.reduce((sum, s) => sum + getStudentReadingHabits(s).weeklyPages, 0);
+                    const avgPerStudent = count > 0 ? Math.round(total7d / count) : 0;
+                    const pct = Math.min(100, Math.round((avgPerStudent / goal) * 100));
+                    return { cls, count, avgPerStudent, pct };
+                });
 
-        function applyConferenceQuickNote(note) {
-            const input = document.getElementById('quickNoteInput');
-            if (input) input.value = note;
-        }
+                velocityEl.innerHTML = rows.length
+                    ? rows.map(r => `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs font-bold">
+                                <span class="text-slate-800">${escapeHtml(r.cls)} <span class="text-slate-400 font-medium">(${r.count})</span></span>
+                                <span class="text-ios-blue">${r.avgPerStudent} / ${goal} pgs</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${r.pct >= 100 ? 'bg-ios-green' : 'bg-ios-blue'} rounded-full" style="width:${r.pct}%"></div>
+                            </div>
+                        </div>
+                    `).join('')
+                    : '<p class="text-xs text-slate-500">No classes available.</p>';
+            }
 
-        function markQuickLogFinished() {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-            document.getElementById('quickPageInput').value = student.totalPages || 0;
-            applyConferenceQuickNote('Finished book');
-        }
+            // 3. Reading Pace Distribution
+            const paceEl = document.getElementById('insightsPaceList');
+            if (paceEl) {
+                const buckets = [
+                    { label: 'Finished / Finishing Soon', desc: '≤ 50 pgs left or complete', color: 'bg-ios-green', names: [] },
+                    { label: 'Steady Pace', desc: 'Avg 15+ pgs/log', color: 'bg-ios-blue', names: [] },
+                    { label: 'Slow Pace', desc: 'Avg 1–14 pgs/log', color: 'bg-ios-orange', names: [] },
+                    { label: 'Stalled / No Logs', desc: '0 logged check-ins', color: 'bg-slate-400', names: [] }
+                ];
 
-        async function saveQuickLog() {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-            const prevPage = Number(student.currentPage) || 0;
-            const rawPage = document.getElementById('quickPageInput').value.trim();
-            const nextPage = rawPage === '' ? prevPage : Math.max(0, parseInt(rawPage, 10) || 0);
-            const note = (document.getElementById('quickNoteInput').value || '').trim();
-            const entry = { date: todayKey(), page: nextPage, delta: nextPage - prevPage, note };
-            student.currentPage = nextPage;
-            student.lastCheckIn = todayKey();
-            student.logs = Array.isArray(student.logs) ? student.logs : [];
-            student.logs.unshift(entry);
-            saveState();
-            closeQuickLog();
-            renderRoster();
-            updateAlertBadge();
-            showToast(`Saved ${student.name} (p. ${nextPage})`);
+                state.students.forEach(s => {
+                    const total = Math.max(1, Number(s.totalPages) || 1);
+                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                    const remaining = total - current;
+                    const habits = getStudentReadingHabits(s);
+                    if (remaining <= 50) {
+                        buckets[0].names.push(s.name);
+                    } else if (habits.checkInCount === 0) {
+                        buckets[3].names.push(s.name);
+                    } else if (habits.avgPace >= 15) {
+                        buckets[1].names.push(s.name);
+                    } else {
+                        buckets[2].names.push(s.name);
+                    }
+                });
 
-            if (state.settings.syncEnabled && state.settings.sheetWebhookUrl) {
-                try {
-                    await fetch(state.settings.sheetWebhookUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ student: student.name, period: student.period, book: student.book, ...entry })
-                    });
-                } catch (err) {
-                    console.error('Sheet sync error:', err);
-                }
+                const maxCount = Math.max(1, ...buckets.map(b => b.names.length));
+                paceEl.innerHTML = buckets.map(b => {
+                    const pct = Math.round((b.names.length / maxCount) * 100);
+                    return `
+                        <div class="p-3 bg-slate-50 rounded-xl space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold">
+                                <span class="text-slate-800">${escapeHtml(b.label)} <span class="text-slate-400 font-medium">• ${escapeHtml(b.desc)}</span></span>
+                                <span class="text-slate-700">${b.names.length}</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
+                                <div class="h-full ${b.color} rounded-full" style="width:${pct}%"></div>
+                            </div>
+                            ${b.names.length ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(b.names.join(', '))}</div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 5. Books in Rotation (selected period, fallback to all students)
+            const booksEl = document.getElementById('insightsBooksList');
+            if (booksEl) {
+                const scoped = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
+                const pool = scoped.length ? scoped : state.students;
+                const map = new Map();
+
+                pool.forEach(s => {
+                    const title = (s.book || '').trim();
+                    if (!title) return;
+                    const total = Math.max(1, Number(s.totalPages) || 1);
+                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                    const pct = Math.round((current / total) * 100);
+                    const entry = map.get(title) || { title, readers: 0, pctSum: 0 };
+                    entry.readers += 1;
+                    entry.pctSum += pct;
+                    map.set(title, entry);
+                });
+
+                const books = Array.from(map.values())
+                    .sort((a, b) => b.readers - a.readers || (b.pctSum / b.readers) - (a.pctSum / a.readers));
+
+                booksEl.innerHTML = books.length
+                    ? books.map(b => {
+                        const avgPct = Math.round(b.pctSum / b.readers);
+                        return `
+                            <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(b.title)}</div>
+                                    <div class="text-[11px] text-slate-500">${b.readers} reader${b.readers === 1 ? '' : 's'} • Avg ${avgPct}% complete</div>
+                                </div>
+                                <span class="text-xs font-extrabold text-ios-blue shrink-0">${avgPct}%</span>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<p class="text-xs text-slate-500">No books assigned in this period yet.</p>';
             }
         }
 
@@ -980,8 +1182,14 @@
         function renderSettingsUI() {
             const toggle = document.getElementById('syncEnabledToggle');
             const webhook = document.getElementById('webhookUrlInput');
+            const weeklyGoal = document.getElementById('weeklyGoalInput');
+            const minPagesAlert = document.getElementById('minPagesAlertInput');
+            const staleDays = document.getElementById('staleDaysInput');
             if (toggle) toggle.checked = Boolean(state.settings.syncEnabled);
             if (webhook) webhook.value = state.settings.sheetWebhookUrl || '';
+            if (weeklyGoal) weeklyGoal.value = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
+            if (minPagesAlert) minPagesAlert.value = Math.max(0, Number(state.settings.minPagesAlert) || 0);
+            if (staleDays) staleDays.value = Math.max(0, Number(state.settings.staleCheckInDays) || 3);
 
             const bulkSelect = document.getElementById('bulkPeriodSelect');
             if (bulkSelect) {
@@ -1047,7 +1255,12 @@
         function saveSettingsFromUI() {
             state.settings.syncEnabled = Boolean(document.getElementById('syncEnabledToggle')?.checked);
             state.settings.sheetWebhookUrl = (document.getElementById('webhookUrlInput')?.value || '').trim();
+            state.settings.weeklyGoalPages = Math.max(1, parseInt(document.getElementById('weeklyGoalInput')?.value, 10) || 50);
+            state.settings.minPagesAlert = Math.max(0, parseInt(document.getElementById('minPagesAlertInput')?.value, 10) || 0);
+            state.settings.staleCheckInDays = Math.max(0, parseInt(document.getElementById('staleDaysInput')?.value, 10) || 0);
             saveState();
+            renderRoster();
+            updateAlertBadge();
             showToast('Settings updated');
         }
 
