@@ -992,16 +992,54 @@
             reader.onload = e => {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (!Array.isArray(parsed.students)) {
+                    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.students)) {
                         showToast('Invalid backup file');
                         return;
                     }
-                    state = Object.assign({}, defaultState, parsed);
+
+                    // Support both current state backups and older v3 backups with settings.classes
+                    const legacyClasses = Array.isArray(parsed.settings?.classes)
+                        ? parsed.settings.classes.map(c => (typeof c === 'string' ? c : c?.name)).filter(Boolean)
+                        : [];
+                    const classes = Array.isArray(parsed.classes) && parsed.classes.length
+                        ? parsed.classes.filter(Boolean)
+                        : (legacyClasses.length ? legacyClasses : defaultState.classes.slice());
+
+                    const mergedSettings = Object.assign(
+                        {},
+                        defaultState.settings,
+                        parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}
+                    );
+
+                    const normalizedStudents = parsed.students
+                        .filter(s => s && typeof s === 'object')
+                        .map((s, i) => ({
+                            id: String(s.id || `s_${Date.now()}_${i}`),
+                            name: String(s.name || 'Student').trim(),
+                            period: String(s.period || classes[0] || 'Period 4'),
+                            book: String(s.book || s.bookTitle || '').trim(),
+                            currentPage: Math.max(0, Number(s.currentPage) || 0),
+                            totalPages: Math.max(1, Number(s.totalPages) || 250),
+                            lastCheckIn: String(s.lastCheckIn || ''),
+                            logs: Array.isArray(s.logs) ? s.logs : []
+                        }));
+
+                    const selectedPeriod = classes.includes(parsed.selectedPeriod)
+                        ? parsed.selectedPeriod
+                        : classes[0];
+
+                    state = {
+                        classes,
+                        selectedPeriod,
+                        settings: mergedSettings,
+                        students: normalizedStudents
+                    };
+
                     saveState();
                     renderRoster();
                     renderSettingsUI();
                     updateAlertBadge();
-                    showToast('Backup restored');
+                    showToast(`Restored ${normalizedStudents.length} students`);
                 } catch (err) {
                     console.error('Restore error:', err);
                     showToast('Could not read backup file');
