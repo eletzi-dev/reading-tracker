@@ -9,7 +9,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c-16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c-16 0-32 4-44 14'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -998,12 +999,36 @@
                     }
 
                     // Support both current state backups and older v3 backups with settings.classes
+                    const classMap = new Map();
+                    if (Array.isArray(parsed.settings?.classes)) {
+                        parsed.settings.classes.forEach(c => {
+                            if (c && typeof c === 'object' && c.id && c.name) {
+                                classMap.set(String(c.id), String(c.name));
+                            }
+                        });
+                    }
                     const legacyClasses = Array.isArray(parsed.settings?.classes)
                         ? parsed.settings.classes.map(c => (typeof c === 'string' ? c : c?.name)).filter(Boolean)
                         : [];
                     const classes = Array.isArray(parsed.classes) && parsed.classes.length
                         ? parsed.classes.filter(Boolean)
                         : (legacyClasses.length ? legacyClasses : defaultState.classes.slice());
+
+                    const resolvePeriod = (rawPeriod) => {
+                        const val = String(rawPeriod || '').trim();
+                        if (!val) return classes[0] || 'Period 4';
+                        if (classes.includes(val)) return val;
+                        if (classMap.has(val)) {
+                            const mapped = classMap.get(val);
+                            if (classes.includes(mapped)) return mapped;
+                        }
+                        const compactMatch = val.match(/^P(\d+)$/i);
+                        if (compactMatch) {
+                            const candidate = `Period ${compactMatch[1]}`;
+                            if (classes.includes(candidate)) return candidate;
+                        }
+                        return val;
+                    };
 
                     const mergedSettings = Object.assign(
                         {},
@@ -1016,7 +1041,7 @@
                         .map((s, i) => ({
                             id: String(s.id || `s_${Date.now()}_${i}`),
                             name: String(s.name || 'Student').trim(),
-                            period: String(s.period || classes[0] || 'Period 4'),
+                            period: resolvePeriod(s.period),
                             book: String(s.book || s.bookTitle || '').trim(),
                             currentPage: Math.max(0, Number(s.currentPage) || 0),
                             totalPages: Math.max(1, Number(s.totalPages) || 250),
@@ -1024,8 +1049,9 @@
                             logs: Array.isArray(s.logs) ? s.logs : []
                         }));
 
-                    const selectedPeriod = classes.includes(parsed.selectedPeriod)
-                        ? parsed.selectedPeriod
+                    const resolvedSelected = resolvePeriod(parsed.selectedPeriod);
+                    const selectedPeriod = classes.includes(resolvedSelected)
+                        ? resolvedSelected
                         : classes[0];
 
                     state = {
