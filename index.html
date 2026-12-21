@@ -983,6 +983,15 @@
             if (toggle) toggle.checked = Boolean(state.settings.syncEnabled);
             if (webhook) webhook.value = state.settings.sheetWebhookUrl || '';
 
+            const bulkSelect = document.getElementById('bulkPeriodSelect');
+            if (bulkSelect) {
+                const prevVal = bulkSelect.value;
+                bulkSelect.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                bulkSelect.value = state.classes.includes(prevVal)
+                    ? prevVal
+                    : (state.classes.includes(state.selectedPeriod) ? state.selectedPeriod : (state.classes[0] || ''));
+            }
+
             const list = document.getElementById('classesManagerList');
             if (!list) return;
             list.className = 'flex flex-col space-y-2';
