@@ -93,7 +93,7 @@
 
             <!-- Class Complete Banner -->
             <div id="classCompleteBanner" class="hidden bg-green-50 border border-green-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-                <div class="text-xs font-bold text-green-800" id="classCompleteText">All done! You've finished this class 🎉</div>
+                <div class="text-xs font-bold text-green-800" id="classCompleteText">All done! You've finished this class</div>
                 <button onclick="document.getElementById('classCompleteBanner').classList.add('hidden')" class="text-xs font-bold text-green-700 px-2 py-1 rounded-lg bg-green-100">Dismiss</button>
             </div>
 
@@ -220,18 +220,25 @@
         <div class="max-w-lg mx-auto grid grid-cols-3">
             <button id="nav-roster" onclick="switchTab('roster')"
                     class="py-3 flex flex-col items-center gap-0.5 text-ios-blue">
-                <span class="text-lg leading-none">📚</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
                 <span class="text-[10px] font-bold">Roster</span>
             </button>
             <button id="nav-alerts" onclick="switchTab('alerts')"
                     class="py-3 flex flex-col items-center gap-0.5 text-slate-400 relative">
-                <span class="text-lg leading-none">🔔</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
                 <span class="text-[10px] font-bold">Alerts</span>
                 <span id="alertBadge" class="hidden absolute top-2 right-[32%] min-w-[16px] h-4 px-1 bg-ios-red text-white text-[9px] font-bold rounded-full flex items-center justify-center">0</span>
             </button>
             <button id="nav-settings" onclick="switchTab('settings')"
                     class="py-3 flex flex-col items-center gap-0.5 text-slate-400">
-                <span class="text-lg leading-none">⚙️</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
                 <span class="text-[10px] font-bold">Settings</span>
             </button>
         </div>
@@ -873,7 +880,7 @@
             if (!list) return;
             if (!items.length) {
                 list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-100">
-                    <p class="text-sm font-bold text-slate-700">All clear! 🎉</p>
+                    <p class="text-sm font-bold text-slate-700">All clear!</p>
                     <p class="text-xs text-slate-500 mt-1">No alerts right now.</p>
                 </div>`;
                 return;
@@ -1002,7 +1009,7 @@
             if (goToNext && filtered.length > 0) {
                 if (currentIdx >= filtered.length - 1) {
                     closeQuickLog();
-                    const msg = `All done! You've finished ${getPeriodLabel(s.period)} 🎉`;
+                    const msg = `All done! You've finished ${getPeriodLabel(s.period)}`;
                     const banner = document.getElementById('classCompleteBanner');
                     const bannerText = document.getElementById('classCompleteText');
                     if (banner && bannerText) {
