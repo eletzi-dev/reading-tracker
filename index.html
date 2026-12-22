@@ -1710,6 +1710,141 @@
             showToast('Student removed');
         }
 
+        function saveSettingsFromUI() {
+            const syncToggle = document.getElementById('syncEnabledToggle');
+            const webhookInput = document.getElementById('webhookUrlInput');
+            const goalInput = document.getElementById('weeklyGoalInput');
+            const minPagesInput = document.getElementById('minPagesAlertInput');
+            const staleInput = document.getElementById('staleDaysInput');
+
+            state.settings = Object.assign({}, state.settings, {
+                syncEnabled: Boolean(syncToggle?.checked),
+                sheetWebhookUrl: (webhookInput?.value || '').trim() || DEFAULT_WEBHOOK,
+                weeklyGoalPages: Math.max(1, parseInt(goalInput?.value, 10) || 50),
+                minPagesAlert: Math.max(0, parseInt(minPagesInput?.value, 10) || 0),
+                staleCheckInDays: Math.max(0, parseInt(staleInput?.value, 10) || 3)
+            });
+
+            saveState();
+            renderRoster();
+            updateAlertBadge();
+        }
+
+        function addClassPeriod() {
+            const input = document.getElementById('newClassInput');
+            const name = (input?.value || '').trim();
+            if (!name) {
+                showToast('Enter a class name');
+                return;
+            }
+            if (state.classes.includes(name)) {
+                showToast('Class already exists');
+                return;
+            }
+            state.classes.push(name);
+            if (!state.selectedPeriod) state.selectedPeriod = name;
+            if (input) input.value = '';
+            saveState();
+            renderSettingsUI();
+            renderPeriodBar();
+        }
+
+        function removeClassPeriod(index) {
+            if (state.classes.length <= 1) {
+                showToast('Keep at least one class');
+                return;
+            }
+            const removed = state.classes[index];
+            state.classes.splice(index, 1);
+            if (state.selectedPeriod === removed) {
+                state.selectedPeriod = state.classes[0] || '';
+            }
+            saveState();
+            renderSettingsUI();
+            renderPeriodBar();
+            renderRoster();
+        }
+
+        function exportBackupJson() {
+            try {
+                const payload = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    classes: state.classes,
+                    selectedPeriod: state.selectedPeriod,
+                    settings: state.settings,
+                    students: state.students
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `reading-tracker-backup-${todayKey()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showToast('Backup downloaded');
+            } catch (err) {
+                console.error('Export backup error:', err);
+                showToast('Could not export backup');
+            }
+        }
+
+        function importBackupJson(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const raw = JSON.parse(String(reader.result || ''));
+                    const data = raw && typeof raw === 'object' && raw.state && typeof raw.state === 'object'
+                        ? raw.state
+                        : raw;
+
+                    if (!data || !Array.isArray(data.students)) {
+                        showToast('Invalid backup file');
+                        return;
+                    }
+
+                    const classes = Array.isArray(data.classes) && data.classes.length
+                        ? data.classes.map(c => String(c))
+                        : Array.from(new Set(data.students.map(s => s.period).filter(Boolean)));
+                    const finalClasses = classes.length ? classes : defaultState.classes.slice();
+                    const selectedPeriod = finalClasses.includes(data.selectedPeriod)
+                        ? data.selectedPeriod
+                        : finalClasses[0];
+                    const settings = Object.assign({}, defaultState.settings, data.settings || {});
+
+                    state = {
+                        classes: finalClasses,
+                        selectedPeriod,
+                        settings,
+                        students: data.students
+                    };
+
+                    saveState();
+                    renderSettingsUI();
+                    renderRoster();
+                    renderInsights();
+                    renderAlerts();
+                    updateAlertBadge();
+                    showToast(`Restored ${state.students.length} students`);
+                } catch (err) {
+                    console.error('Import backup error:', err);
+                    showToast('Could not restore backup');
+                } finally {
+                    if (event?.target) event.target.value = '';
+                }
+            };
+            reader.onerror = () => {
+                showToast('Failed to read backup file');
+                if (event?.target) event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
         // Initial render
         switchTab('roster');
     </script>
