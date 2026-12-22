@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
     <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c-16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0-32 4-44 14'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -63,6 +63,12 @@
                 <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Reading Tracker</h1>
                 <p class="text-[11px] font-medium text-slate-500">Independent Reading Conferences</p>
             </div>
+            <div class="w-9 h-9 rounded-xl bg-ios-blue flex items-center justify-center text-white shadow-sm shrink-0" aria-label="Reading Tracker Logo">
+                <svg class="w-full h-full" viewBox="0 0 180 180" aria-hidden="true">
+                    <rect width="180" height="180" rx="40" fill="#007AFF"/>
+                    <path fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0-32 4-44 14"/>
+                </svg>
+            </div>
         </div>
     </header>
 
@@ -110,6 +116,15 @@
 
         <!-- INSIGHTS TAB -->
         <section id="tab-insights" class="hidden space-y-4">
+            <!-- Top 3 Readers of the Week -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Top Readers of the Week</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Top 3 students with at least 2 check-ins in the last 7 days.</p>
+                </div>
+                <div id="insightsTopReadersList" class="space-y-2"></div>
+            </div>
+
             <!-- 1. Class Velocity & Goal Comparison -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
@@ -125,14 +140,14 @@
                     <h2 class="text-sm font-bold text-slate-900">Reading Pace Distribution</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Students grouped by average pages per log and finish momentum.</p>
                 </div>
-                <div id="insightsPaceList" class="space-y-2.5"></div>
+                <div id="insightsPaceList" class="space-y-3"></div>
             </div>
 
             <!-- 5. Books in Rotation -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Books in Rotation</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Most-read titles and average completion in the selected period.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Most-read titles and average completion across all classes.</p>
                 </div>
                 <div id="insightsBooksList" class="space-y-2.5"></div>
             </div>
@@ -570,6 +585,20 @@
                 .replace(/'/g, '&#39;');
         }
 
+        const CLASS_PALETTE = [
+            { hex: '#007AFF', pillActive: 'bg-[#007AFF] text-white shadow-sm', badge: 'bg-blue-50 text-[#007AFF] border-blue-200', dot: 'bg-[#007AFF]' },
+            { hex: '#34C759', pillActive: 'bg-[#34C759] text-white shadow-sm', badge: 'bg-green-50 text-green-700 border-green-200', dot: 'bg-[#34C759]' },
+            { hex: '#FF9500', pillActive: 'bg-[#FF9500] text-white shadow-sm', badge: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-[#FF9500]' },
+            { hex: '#AF52DE', pillActive: 'bg-[#AF52DE] text-white shadow-sm', badge: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-[#AF52DE]' },
+            { hex: '#FF2D55', pillActive: 'bg-[#FF2D55] text-white shadow-sm', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-[#FF2D55]' },
+            { hex: '#5AC8FA', pillActive: 'bg-[#5AC8FA] text-slate-900 shadow-sm', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-[#5AC8FA]' }
+        ];
+
+        function getClassColor(period) {
+            const idx = Math.max(0, state.classes.indexOf(period));
+            return CLASS_PALETTE[idx % CLASS_PALETTE.length];
+        }
+
         let state = loadState();
         let activeStudentKey = null;
         let editingStudentKey = null;
@@ -896,10 +925,11 @@
             }
             bar.innerHTML = state.classes.map(period => {
                 const active = period === state.selectedPeriod;
+                const palette = getClassColor(period);
                 return `<button type="button" onclick="selectPeriod('${escapeHtml(period)}')"
-                        class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
-                            active ? 'bg-ios-blue text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200/80'
-                        }">${escapeHtml(period)}</button>`;
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                            active ? palette.pillActive : 'bg-white text-slate-700 border border-slate-200/80'
+                        }"><span class="w-2 h-2 rounded-full ${active ? 'bg-white/90' : palette.dot}"></span>${escapeHtml(period)}</button>`;
             }).join('');
         }
 
@@ -1045,500 +1075,51 @@
                                 <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(s.name)}</h3>
                                 <p class="text-xs font-medium text-slate-500">${escapeHtml(s.book || 'No book assigned')}</p>
                             </div>
-                            ${badge}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${getClassColor(s.period).badge}">${escapeHtml(s.period)}</span>
+                                ${badge}
+                            </div>
                         </div>
                         <div class="space-y-1">
-                            <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
-                                <span>Page ${current} of ${total}</span>
-                                <span>${pct}%</span>
+                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                                <span>Page ${current} / ${total} (${pct}%)</span>
+                                <span>${escapeHtml(getEstimatedFinishText(s))}</span>
                             </div>
                             <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full bg-ios-blue rounded-full" style="width:${pct}%"></div>
+                                <div class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width:${pct}%"></div>
                             </div>
-                            <div class="text-[11px] font-medium text-slate-400">${escapeHtml(getEstimatedFinishText(s))}</div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5 pt-1" onclick="event.stopPropagation()">
-                            <button type="button" onclick="openHistory('${escapeHtml(s.id)}')"
-                                    class="py-2.5 px-4 bg-slate-100 text-slate-800 text-sm font-bold rounded-xl active:scale-95 transition">
-                                History
-                            </button>
-                            <button type="button" onclick="openEditStudent('${escapeHtml(s.id)}')"
-                                    class="py-2.5 px-4 bg-slate-100 text-slate-800 text-sm font-bold rounded-xl active:scale-95 transition">
-                                Edit
-                            </button>
-                        </div>
+                        <p class="text-[11px] font-medium text-slate-500">${escapeHtml(habitSummary)}</p>
                     </div>
                 `;
             }).join('');
         }
 
-        function updateAlertBadge() {
-            const badge = document.getElementById('alertBadge');
-            const alertsList = document.getElementById('alertsList');
-            const minPagesThreshold = Math.max(0, Number(state.settings.minPagesAlert) || 0);
-            const staleDaysThreshold = Math.max(0, Number(state.settings.staleCheckInDays) || 0);
-            const todayMs = new Date(`${todayKey()}T00:00:00`).getTime();
-
-            const alerts = state.students.filter(s => {
-                const total = Math.max(1, Number(s.totalPages) || 1);
-                const current = Number(s.currentPage) || 0;
-                const habits = getStudentReadingHabits(s);
-                const lowPages = current < total && minPagesThreshold > 0 && habits.weeklyPages < minPagesThreshold;
-                let needsCheck = false;
-                if (current < total) {
-                    if (!s.lastCheckIn) {
-                        needsCheck = true;
-                    } else if (staleDaysThreshold <= 0) {
-                        needsCheck = s.lastCheckIn !== todayKey();
-                    } else {
-                        const lastMs = new Date(`${s.lastCheckIn}T00:00:00`).getTime();
-                        const daysSince = Number.isNaN(lastMs) ? staleDaysThreshold : Math.floor((todayMs - lastMs) / 86400000);
-                        needsCheck = daysSince >= staleDaysThreshold;
-                    }
-                }
-                return lowPages || needsCheck;
-            });
-
-            if (badge) {
-                if (alerts.length > 0) {
-                    badge.textContent = String(alerts.length);
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            }
-
-            if (alertsList) {
-                if (alerts.length === 0) {
-                    alertsList.innerHTML = `<div class="bg-white rounded-2xl p-5 text-center text-xs font-semibold text-slate-500 border border-slate-200/80">All caught up!</div>`;
-                } else {
-                    alertsList.innerHTML = alerts.map(s => `
-                        <div onclick="openQuickLog('${escapeHtml(s.id)}')"
-                             class="bg-white rounded-2xl p-3.5 border border-slate-200/80 flex items-center justify-between gap-3 cursor-pointer">
-                            <div>
-                                <div class="text-sm font-bold text-slate-900">${escapeHtml(s.name)} <span class="text-xs font-medium text-slate-400">• ${escapeHtml(s.period)}</span></div>
-                                <div class="text-xs text-slate-500">${escapeHtml(s.book)} • Page ${s.currentPage}/${s.totalPages}</div>
-                            </div>
-                            <span class="text-xs font-bold text-ios-blue">Log</span>
-                        </div>
-                    `).join('');
-                }
-            }
-        }
-
-        function switchTab(tab) {
-            ['roster', 'alerts', 'insights', 'settings'].forEach(t => {
-                document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
-                document.getElementById(`tabBtn-${t}`)?.classList.toggle('active', t === tab);
-            });
-            if (tab === 'alerts') updateAlertBadge();
-            if (tab === 'insights') renderInsights();
-            if (tab === 'settings') renderSettingsUI();
-        }
-
-        function renderInsights() {
-            const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
-
-            // 1. Class Velocity & Goal Comparison
-            const velocityEl = document.getElementById('insightsVelocityList');
-            if (velocityEl) {
-                const rows = state.classes.map(cls => {
-                    const students = state.students.filter(s => s.period === cls);
-                    const count = students.length;
-                    const total7d = students.reduce((sum, s) => sum + getStudentReadingHabits(s).weeklyPages, 0);
-                    const avgPerStudent = count > 0 ? Math.round(total7d / count) : 0;
-                    const pct = Math.min(100, Math.round((avgPerStudent / goal) * 100));
-                    return { cls, count, avgPerStudent, pct };
-                });
-
-                velocityEl.innerHTML = rows.length
-                    ? rows.map(r => `
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between text-xs font-bold">
-                                <span class="text-slate-800">${escapeHtml(r.cls)} <span class="text-slate-400 font-medium">(${r.count})</span></span>
-                                <span class="text-ios-blue">${r.avgPerStudent} / ${goal} pgs</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full ${r.pct >= 100 ? 'bg-ios-green' : 'bg-ios-blue'} rounded-full" style="width:${r.pct}%"></div>
-                            </div>
-                        </div>
-                    `).join('')
-                    : '<p class="text-xs text-slate-500">No classes available.</p>';
-            }
-
-            // 3. Reading Pace Distribution
-            const paceEl = document.getElementById('insightsPaceList');
-            if (paceEl) {
-                const finishing = [];
-                const buckets = [
-                    { label: 'Steady Pace', desc: 'Avg 15+ pgs/log', color: '#007AFF', names: [] },
-                    { label: 'Slow Pace', desc: 'Avg 5–14 pgs/log', color: '#FF9500', names: [] },
-                    { label: 'Stalled / No Logs', desc: '< 5 pgs/log or no logs', color: '#94A3B8', names: [] }
-                ];
-
-                state.students.forEach(s => {
-                    const total = Math.max(1, Number(s.totalPages) || 1);
-                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                    const remaining = total - current;
-                    const habits = getStudentReadingHabits(s);
-                    if (remaining <= 50) {
-                        finishing.push(s.name);
-                    }
-                    if (habits.checkInCount === 0 || habits.avgPace < 5) {
-                        buckets[2].names.push(s.name);
-                    } else if (habits.avgPace >= 15) {
-                        buckets[0].names.push(s.name);
-                    } else {
-                        buckets[1].names.push(s.name);
-                    }
-                });
-
-                const totalStudents = Math.max(1, state.students.length);
-                const outerR = 54;
-                const innerR = 38;
-                const outerCirc = 2 * Math.PI * outerR;
-                const innerCirc = 2 * Math.PI * innerR;
-                const finishPct = finishing.length / totalStudents;
-                const finishDash = finishPct * outerCirc;
-
-                let innerOffset = 0;
-                const innerArcs = buckets.map(b => {
-                    const len = (b.names.length / totalStudents) * innerCirc;
-                    const arc = len > 0
-                        ? `<circle cx="64" cy="64" r="${innerR}" fill="none" stroke="${b.color}" stroke-width="11" stroke-dasharray="${len} ${innerCirc}" stroke-dashoffset="${-innerOffset}" transform="rotate(-90 64 64)"/>`
-                        : '';
-                    innerOffset += len;
-                    return arc;
-                }).join('');
-
-                const legendRows = [
-                    { label: 'Finished / Finishing Soon', desc: 'Outer ring • ≤ 50 pgs left', color: '#34C759', names: finishing },
-                    ...buckets.map(b => ({ label: b.label, desc: `Inner ring • ${b.desc}`, color: b.color, names: b.names }))
-                ];
-
-                paceEl.innerHTML = `
-                    <div class="flex flex-col sm:flex-row items-center gap-4">
-                        <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
-                            <svg class="w-32 h-32" viewBox="0 0 128 128" aria-label="Reading Pace Distribution Circle Chart">
-                                <circle cx="64" cy="64" r="${outerR}" fill="none" stroke="#DCFCE7" stroke-width="7"/>
-                                ${finishDash > 0 ? `<circle cx="64" cy="64" r="${outerR}" fill="none" stroke="#34C759" stroke-width="7" stroke-linecap="round" stroke-dasharray="${finishDash} ${outerCirc}" transform="rotate(-90 64 64)"/>` : ''}
-                                <circle cx="64" cy="64" r="${innerR}" fill="none" stroke="#F1F5F9" stroke-width="11"/>
-                                ${innerArcs}
-                            </svg>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                                <span class="text-lg font-extrabold text-slate-900 leading-none">${finishing.length}</span>
-                                <span class="text-[9px] font-bold uppercase tracking-wide text-green-700 mt-0.5">Finishing</span>
-                            </div>
-                        </div>
-                        <div class="flex-1 w-full space-y-2">
-                            ${legendRows.map(r => `
-                                <div class="p-2.5 bg-slate-50 rounded-xl space-y-0.5">
-                                    <div class="flex items-center justify-between text-xs font-bold">
-                                        <span class="flex items-center gap-2 text-slate-800">
-                                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span>
-                                            <span>${escapeHtml(r.label)}</span>
-                                        </span>
-                                        <span class="text-slate-700">${r.names.length}</span>
-                                    </div>
-                                    <div class="text-[10px] text-slate-500 pl-4.5">${escapeHtml(r.desc)}${r.names.length ? ` • ${escapeHtml(r.names.join(', '))}` : ''}</div>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
-            }
-
-            // 5. Books in Rotation (selected period, fallback to all students)
-            const booksEl = document.getElementById('insightsBooksList');
-            if (booksEl) {
-                const scoped = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
-                const pool = scoped.length ? scoped : state.students;
-                const map = new Map();
-
-                pool.forEach(s => {
-                    const title = (s.book || '').trim();
-                    if (!title) return;
-                    const total = Math.max(1, Number(s.totalPages) || 1);
-                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                    const pct = Math.round((current / total) * 100);
-                    const entry = map.get(title) || { title, readers: 0, pctSum: 0 };
-                    entry.readers += 1;
-                    entry.pctSum += pct;
-                    map.set(title, entry);
-                });
-
-                const books = Array.from(map.values())
-                    .sort((a, b) => b.readers - a.readers || (b.pctSum / b.readers) - (a.pctSum / a.readers))
-                    .slice(0, 5);
-
-                console.log('Top 5 books in rotation:', books);
-
-                booksEl.innerHTML = books.length
-                    ? books.map(b => {
-                        const avgPct = Math.round(b.pctSum / b.readers);
-                        return `
-                            <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between gap-3">
-                                <div class="min-w-0">
-                                    <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(b.title)}</div>
-                                    <div class="text-[11px] text-slate-500">${b.readers} reader${b.readers === 1 ? '' : 's'} • Avg ${avgPct}% complete</div>
-                                </div>
-                                <span class="text-xs font-extrabold text-ios-blue shrink-0">${avgPct}%</span>
-                            </div>
-                        `;
-                    }).join('')
-                    : '<p class="text-xs text-slate-500">No books assigned in this period yet.</p>';
-            }
-        }
-
-        function openHistory(studentId) {
-            const student = state.students.find(s => s.id === studentId);
-            if (!student) return;
-            document.getElementById('historyName').textContent = student.name;
-            document.getElementById('historyBook').textContent = student.book || '';
-            const logs = Array.isArray(student.logs) ? student.logs : [];
-            document.getElementById('historyList').innerHTML = logs.length
-                ? logs.map(l => `<div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs"><div><div class="font-bold text-slate-800">Page ${l.page} (${l.delta >= 0 ? '+' : ''}${l.delta})</div><div class="text-slate-500">${escapeHtml(l.note || 'Check-in')}</div></div><div class="font-semibold text-slate-400">${escapeHtml(l.date)}</div></div>`).join('')
-                : '<p class="text-xs text-slate-500 text-center py-4">No check-ins yet.</p>';
-            const modal = document.getElementById('historyModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeHistory() {
-            const modal = document.getElementById('historyModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function openQuickLog(studentId) {
-            const student = state.students.find(s => s.id === studentId);
-            if (!student) return;
-            activeStudentKey = studentId;
-            document.getElementById('quickLogName').textContent = student.name;
-            document.getElementById('quickLogBook').textContent = student.book || 'No book assigned';
-            const pageInput = document.getElementById('quickPageInput');
-            pageInput.value = '';
-            pageInput.placeholder = String(student.currentPage || 0);
-            document.getElementById('quickNoteInput').value = '';
-            const modal = document.getElementById('quickLogModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            pageInput.focus();
-        }
-
-        function closeQuickLog() {
-            const modal = document.getElementById('quickLogModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            activeStudentKey = null;
-        }
-
-        function appendQuickPageDigit(digit) {
-            const input = document.getElementById('quickPageInput');
-            if (!input) return;
-            input.value = `${input.value || ''}${digit}`;
-        }
-
-        function backspaceQuickPageInput() {
-            const input = document.getElementById('quickPageInput');
-            if (!input) return;
-            input.value = String(input.value || '').slice(0, -1);
-        }
-
-        function clearQuickPageInput() {
-            const input = document.getElementById('quickPageInput');
-            if (!input) return;
-            input.value = '';
-        }
-
-        function applyConferenceQuickNote(note) {
-            const input = document.getElementById('quickNoteInput');
-            if (input) input.value = note;
-        }
-
-        function markQuickLogFinished() {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-            const total = Math.max(1, Number(student.totalPages) || 1);
-            document.getElementById('quickPageInput').value = total;
-            const noteInput = document.getElementById('quickNoteInput');
-            if (noteInput && !noteInput.value.trim()) {
-                noteInput.value = 'Finished Book';
-            }
-        }
-
-        function saveQuickLog() {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-            const pageInput = document.getElementById('quickPageInput');
-            const rawPage = pageInput.value.trim();
-            const prevPage = Math.max(0, Number(student.currentPage) || 0);
-            const newPage = rawPage === '' ? prevPage : Math.max(0, parseInt(rawPage, 10) || 0);
-            const delta = newPage - prevPage;
-            const note = (document.getElementById('quickNoteInput').value || '').trim();
-            const date = todayKey();
-
-            student.currentPage = newPage;
-            student.lastCheckIn = date;
-            if (!Array.isArray(student.logs)) student.logs = [];
-            student.logs.unshift({ date, page: newPage, delta, note });
-
-            saveState();
-            closeQuickLog();
-            renderRoster();
-            updateAlertBadge();
-            showToast('Check-in saved');
-        }
-
-        function saveAndNextQuickLog() {
-            const currentId = activeStudentKey;
-            const student = state.students.find(s => s.id === currentId);
-            if (!student) return;
-
-            const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
-            const currentIdx = periodStudents.findIndex(s => s.id === currentId);
-            const nextStudent = currentIdx >= 0 && currentIdx + 1 < periodStudents.length
-                ? periodStudents[currentIdx + 1]
-                : null;
-
-            saveQuickLog();
-
-            if (nextStudent) {
-                openQuickLog(nextStudent.id);
-            }
-        }
-
-        function populatePeriodSelect(selectedValue) {
-            const sel = document.getElementById('editPeriodSelect');
-            if (!sel) return;
-            sel.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-            sel.value = state.classes.includes(selectedValue) ? selectedValue : (state.classes[0] || '');
-        }
-
-        function openAddStudent() {
-            editingStudentKey = null;
-            document.getElementById('editStudentTitle').textContent = 'Add Student';
-            document.getElementById('editNameInput').value = '';
-            populatePeriodSelect(state.selectedPeriod);
-            document.getElementById('editBookInput').value = '';
-            document.getElementById('editCurrentPageInput').value = 0;
-            document.getElementById('editTotalPagesInput').value = 250;
-            document.getElementById('deleteStudentBtn').classList.add('hidden');
-            const modal = document.getElementById('editStudentModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function openEditStudent(studentId) {
-            const student = state.students.find(s => s.id === studentId);
-            if (!student) return;
-            editingStudentKey = studentId;
-            document.getElementById('editStudentTitle').textContent = 'Edit Student';
-            document.getElementById('editNameInput').value = student.name || '';
-            populatePeriodSelect(student.period);
-            document.getElementById('editBookInput').value = student.book || '';
-            document.getElementById('editCurrentPageInput').value = student.currentPage || 0;
-            document.getElementById('editTotalPagesInput').value = student.totalPages || 250;
-            document.getElementById('deleteStudentBtn').classList.remove('hidden');
-            const modal = document.getElementById('editStudentModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeEditStudent() {
-            const modal = document.getElementById('editStudentModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            editingStudentKey = null;
-        }
-
-        function saveStudentFromModal() {
-            const name = (document.getElementById('editNameInput').value || '').trim();
-            if (!name) {
-                showToast('Please enter a student name');
+        function renameClassPeriod(idx, newName) {
+            const trimmed = String(newName || '').trim();
+            const oldName = state.classes[idx];
+            if (!oldName || !trimmed || trimmed === oldName) {
+                renderSettingsUI();
                 return;
             }
-            const period = document.getElementById('editPeriodSelect').value || state.classes[0] || 'Period 4';
-            const book = (document.getElementById('editBookInput').value || '').trim();
-            const currentPage = Math.max(0, parseInt(document.getElementById('editCurrentPageInput').value, 10) || 0);
-            const totalPages = Math.max(1, parseInt(document.getElementById('editTotalPagesInput').value, 10) || 250);
-
-            if (editingStudentKey) {
-                const student = state.students.find(s => s.id === editingStudentKey);
-                if (student) {
-                    student.name = name;
-                    student.period = period;
-                    student.book = book;
-                    student.currentPage = currentPage;
-                    student.totalPages = totalPages;
-                }
-            } else {
-                state.students.push({
-                    id: `s_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                    name,
-                    period,
-                    book,
-                    currentPage,
-                    totalPages,
-                    lastCheckIn: '',
-                    logs: []
-                });
+            if (state.classes.some((c, i) => i !== idx && c.toLowerCase() === trimmed.toLowerCase())) {
+                showToast('A class with that name already exists');
+                renderSettingsUI();
+                return;
             }
-            state.selectedPeriod = period;
-            saveState();
-            closeEditStudent();
-            renderRoster();
-            updateAlertBadge();
-            showToast('Student saved');
-        }
-
-        function deleteEditingStudent() {
-            if (!editingStudentKey) return;
-            state.students = state.students.filter(s => s.id !== editingStudentKey);
-            saveState();
-            closeEditStudent();
-            renderRoster();
-            updateAlertBadge();
-            showToast('Student deleted');
-        }
-
-        function renderSettingsUI() {
-            const toggle = document.getElementById('syncEnabledToggle');
-            const webhook = document.getElementById('webhookUrlInput');
-            const weeklyGoal = document.getElementById('weeklyGoalInput');
-            const minPagesAlert = document.getElementById('minPagesAlertInput');
-            const staleDays = document.getElementById('staleDaysInput');
-            if (toggle) toggle.checked = Boolean(state.settings.syncEnabled);
-            if (webhook) webhook.value = state.settings.sheetWebhookUrl || '';
-            if (weeklyGoal) weeklyGoal.value = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
-            if (minPagesAlert) minPagesAlert.value = Math.max(0, Number(state.settings.minPagesAlert) || 0);
-            if (staleDays) staleDays.value = Math.max(0, Number(state.settings.staleCheckInDays) || 3);
-
-            const bulkSelect = document.getElementById('bulkPeriodSelect');
-            if (bulkSelect) {
-                const prevVal = bulkSelect.value;
-                bulkSelect.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-                bulkSelect.value = state.classes.includes(prevVal)
-                    ? prevVal
-                    : (state.classes.includes(state.selectedPeriod) ? state.selectedPeriod : (state.classes[0] || ''));
+            state.classes[idx] = trimmed;
+            state.students.forEach(s => {
+                if (s.period === oldName) s.period = trimmed;
+            });
+            if (state.selectedPeriod === oldName) {
+                state.selectedPeriod = trimmed;
             }
-
-            const list = document.getElementById('classesManagerList');
-            if (!list) return;
-            list.className = 'flex flex-col space-y-2';
-            list.innerHTML = state.classes.map((cls, idx) => `
-                <div draggable="true"
-                     ondragstart="draggedClassIndex=${idx}"
-                     ondragover="event.preventDefault()"
-                     ondrop="dropClassPeriod(${idx})"
-                     class="w-full flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-slate-400 cursor-grab select-none" aria-hidden="true">⋮⋮</span>
-                        <span>${escapeHtml(cls)}</span>
-                    </div>
-                    ${state.classes.length > 1 ? `<button type="button" onclick="removeClassPeriod(${idx})" aria-label="Remove ${escapeHtml(cls)}" class="p-1 text-ios-red hover:bg-red-50 rounded-lg active:scale-95 transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>` : ''}
-                </div>
-            `).join('');
+            saveState();
+            renderPeriodBar();
+            renderRoster();
+            renderSettingsUI();
+            updateAlertBadge();
+            showToast('Class name updated');
         }
 
         function dropClassPeriod(targetIdx) {
@@ -1580,7 +1161,7 @@
             state.settings.sheetWebhookUrl = (document.getElementById('webhookUrlInput')?.value || '').trim();
             state.settings.weeklyGoalPages = Math.max(1, parseInt(document.getElementById('weeklyGoalInput')?.value, 10) || 50);
             state.settings.minPagesAlert = Math.max(0, parseInt(document.getElementById('minPagesAlertInput')?.value, 10) || 0);
-            state.settings.staleCheckInDays = Math.max(0, parseInt(document.getElementById('staleDaysInput')?.value, 10) || 0);
+            state.settings.staleCheckInDays = Math.max(0, parseInt(document.getElementById('staleDaysInput')?.value, 10) || 3);
             saveState();
             renderRoster();
             updateAlertBadge();
@@ -1731,9 +1312,356 @@
             event.target.value = '';
         }
 
+        function updateAlertBadge() {
+            const badge = document.getElementById('alertBadge');
+            if (!badge) return;
+
+            const staleDays = Math.max(0, Number(state?.settings?.staleCheckInDays) || 3);
+            const minPagesAlert = Math.max(0, Number(state?.settings?.minPagesAlert) || 0);
+            const nowMs = Date.now();
+            const today = todayKey();
+
+            const alertCount = (Array.isArray(state?.students) ? state.students : []).reduce((count, s) => {
+                const total = Math.max(1, Number(s.totalPages) || 1);
+                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                if (current >= total) return count;
+
+                let isAlert = false;
+                if (!s.lastCheckIn) {
+                    isAlert = staleDays > 0;
+                } else if (s.lastCheckIn !== today) {
+                    const lastMs = Date.parse(`${s.lastCheckIn}T00:00:00`);
+                    if (Number.isFinite(lastMs)) {
+                        const daysSince = (nowMs - lastMs) / (1000 * 60 * 60 * 24);
+                        if (daysSince >= staleDays) isAlert = true;
+                    }
+                }
+
+                if (!isAlert && minPagesAlert > 0) {
+                    const habits = getStudentReadingHabits(s);
+                    if (habits.weeklyPages < minPagesAlert) isAlert = true;
+                }
+
+                return count + (isAlert ? 1 : 0);
+            }, 0);
+
+            badge.textContent = String(alertCount);
+            badge.classList.toggle('hidden', alertCount === 0);
+        }
+
+        function renderSettingsUI() {
+            const listEl = document.getElementById('classesManagerList');
+            if (listEl) {
+                listEl.innerHTML = state.classes.map((period, idx) => {
+                    const palette = getClassColor(period);
+                    return `
+                        <div draggable="true"
+                             ondragstart="draggedClassIndex = ${idx}"
+                             ondragover="event.preventDefault()"
+                             ondrop="dropClassPeriod(${idx})"
+                             class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                            <span class="w-3 h-3 rounded-full shrink-0 ${palette.dot}"></span>
+                            <input type="text" value="${escapeHtml(period)}"
+                                   onblur="renameClassPeriod(${idx}, this.value)"
+                                   onkeydown="if(event.key==='Enter'){this.blur();}"
+                                   class="flex-1 bg-transparent text-sm font-semibold text-slate-800 focus:outline-none">
+                            ${state.classes.length > 1
+                                ? `<button type="button" onclick="removeClassPeriod(${idx})" class="text-xs font-bold text-ios-red px-2 py-1 rounded-lg hover:bg-red-50">Remove</button>`
+                                : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const bulkSelect = document.getElementById('bulkPeriodSelect');
+            if (bulkSelect) {
+                bulkSelect.innerHTML = state.classes.map(c =>
+                    `<option value="${escapeHtml(c)}" ${c === state.selectedPeriod ? 'selected' : ''}>${escapeHtml(c)}</option>`
+                ).join('');
+            }
+
+            const syncToggle = document.getElementById('syncEnabledToggle');
+            if (syncToggle) syncToggle.checked = Boolean(state.settings.syncEnabled);
+            const webhookInput = document.getElementById('webhookUrlInput');
+            if (webhookInput) webhookInput.value = state.settings.sheetWebhookUrl || '';
+            const goalInput = document.getElementById('weeklyGoalInput');
+            if (goalInput) goalInput.value = state.settings.weeklyGoalPages ?? 50;
+            const minPagesInput = document.getElementById('minPagesAlertInput');
+            if (minPagesInput) minPagesInput.value = state.settings.minPagesAlert ?? 0;
+            const staleInput = document.getElementById('staleDaysInput');
+            if (staleInput) staleInput.value = state.settings.staleCheckInDays ?? 3;
+        }
+
+        function renderAlerts() {
+            const listEl = document.getElementById('alertsList');
+            if (!listEl) return;
+
+            const staleDays = Math.max(0, Number(state.settings.staleCheckInDays) || 3);
+            const minPagesAlert = Math.max(0, Number(state.settings.minPagesAlert) || 0);
+            const nowMs = Date.now();
+            const today = todayKey();
+
+            const alerts = state.students.map(s => {
+                const total = Math.max(1, Number(s.totalPages) || 1);
+                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                if (current >= total) return null;
+
+                const habits = getStudentReadingHabits(s);
+                const reasons = [];
+                if (!s.lastCheckIn) {
+                    if (staleDays > 0) reasons.push('Never checked in');
+                } else if (s.lastCheckIn !== today) {
+                    const lastMs = Date.parse(`${s.lastCheckIn}T00:00:00`);
+                    if (Number.isFinite(lastMs)) {
+                        const daysSince = Math.floor((nowMs - lastMs) / (1000 * 60 * 60 * 24));
+                        if (daysSince >= staleDays) reasons.push(`${daysSince}d since check-in`);
+                    }
+                }
+                if (minPagesAlert > 0 && habits.weeklyPages < minPagesAlert) {
+                    reasons.push(`${habits.weeklyPages} pgs in 7d`);
+                }
+                if (!reasons.length) return null;
+                return { student: s, reasons };
+            }).filter(Boolean);
+
+            if (!alerts.length) {
+                listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-medium text-slate-500 border border-slate-100 shadow-sm">No alerts right now.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = alerts.map(({ student, reasons }) => `
+                <div onclick="openQuickLog('${escapeHtml(student.id)}')"
+                     class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(student.name)}</h3>
+                        <p class="text-xs text-slate-500">${escapeHtml(student.period)} • ${escapeHtml(student.book || 'No book')}</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-red-50 text-ios-red border border-red-200 shrink-0">${escapeHtml(reasons.join(' • '))}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderInsights() {
+            const topEl = document.getElementById('insightsTopReadersList');
+            const velEl = document.getElementById('insightsVelocityList');
+            const paceEl = document.getElementById('insightsPaceList');
+            const booksEl = document.getElementById('insightsBooksList');
+
+            const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
+            const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+            const metrics = state.students.map(s => {
+                const logs = Array.isArray(s.logs) ? s.logs : [];
+                const recentLogs = logs.filter(l => {
+                    const ts = Date.parse(l.date);
+                    return !Number.isFinite(ts) || ts >= sevenDaysAgoMs;
+                });
+                const habits = getStudentReadingHabits(s);
+                return { student: s, habits, recentCheckIns: recentLogs.length };
+            });
+
+            if (topEl) {
+                const topReaders = metrics
+                    .filter(m => m.recentCheckIns >= 2)
+                    .sort((a, b) => b.habits.weeklyPages - a.habits.weeklyPages)
+                    .slice(0, 3);
+                topEl.innerHTML = topReaders.length
+                    ? topReaders.map((m, idx) => `
+                        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-ios-blue text-white text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+                                <div>
+                                    <div class="text-xs font-bold text-slate-900">${escapeHtml(m.student.name)}</div>
+                                    <div class="text-[11px] text-slate-500">${escapeHtml(m.student.period)} • ${m.recentCheckIns} check-ins</div>
+                                </div>
+                            </div>
+                            <span class="text-xs font-extrabold text-ios-blue">${m.habits.weeklyPages} pgs</span>
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs text-slate-500">Need at least 2 check-ins in the last 7 days to qualify.</p>`;
+            }
+
+            if (velEl) {
+                const classRows = state.classes.map(period => {
+                    const classMetrics = metrics.filter(m => m.student.period === period);
+                    const count = classMetrics.length;
+                    const totalWeeklyPages = classMetrics.reduce((sum, m) => sum + m.habits.weeklyPages, 0);
+                    const avgPerStudent = count > 0 ? Math.round(totalWeeklyPages / count) : 0;
+                    const pct = Math.min(100, Math.round((avgPerStudent / goal) * 100));
+                    const palette = getClassColor(period);
+                    return { period, count, avgPerStudent, pct, palette };
+                });
+
+                velEl.innerHTML = classRows.length
+                    ? classRows.map(row => `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs font-semibold">
+                                <span class="inline-flex items-center gap-1.5 text-slate-800">
+                                    <span class="w-2.5 h-2.5 rounded-full ${row.palette.dot}"></span>
+                                    ${escapeHtml(row.period)}
+                                    <span class="text-[11px] font-medium text-slate-400">(${row.count})</span>
+                                </span>
+                                <span class="text-slate-500">${row.avgPerStudent} / ${goal} pgs avg</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-ios-blue rounded-full" style="width:${row.pct}%"></div>
+                            </div>
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs text-slate-500">No classes yet.</p>`;
+            }
+
+            if (paceEl) {
+                const finishingSoon = [];
+                const steadyPace = [];
+                const slowPace = [];
+                const stalledOrNoLogs = [];
+
+                metrics.forEach(m => {
+                    const total = Math.max(1, Number(m.student.totalPages) || 1);
+                    const current = Math.min(total, Math.max(0, Number(m.student.currentPage) || 0));
+                    const remaining = Math.max(0, total - current);
+
+                    if (current >= total || remaining <= 50) {
+                        finishingSoon.push(m.student.name);
+                    }
+
+                    if (m.habits.checkInCount === 0 || m.habits.avgPace < 5) {
+                        stalledOrNoLogs.push(m.student.name);
+                    } else if (m.habits.avgPace >= 15) {
+                        steadyPace.push(m.student.name);
+                    } else {
+                        slowPace.push(m.student.name);
+                    }
+                });
+
+                const totalStudents = Math.max(1, metrics.length);
+                const outerPct = Math.min(1, finishingSoon.length / totalStudents);
+                const outerR = 66;
+                const outerCirc = 2 * Math.PI * outerR;
+                const outerDash = outerPct * outerCirc;
+
+                const innerR = 44;
+                const innerCirc = 2 * Math.PI * innerR;
+                const innerSegments = [
+                    { count: steadyPace.length, color: '#007AFF' },
+                    { count: slowPace.length, color: '#FF9500' },
+                    { count: stalledOrNoLogs.length, color: '#94A3B8' }
+                ];
+                let innerOffset = 0;
+                const innerCircles = innerSegments.map(seg => {
+                    const len = (seg.count / totalStudents) * innerCirc;
+                    const circle = len > 0
+                        ? `<circle cx="90" cy="90" r="${innerR}" fill="none" stroke="${seg.color}" stroke-width="14" stroke-dasharray="${len} ${innerCirc}" stroke-dashoffset="${-innerOffset}" transform="rotate(-90 90 90)"/>`
+                        : '';
+                    innerOffset += len;
+                    return circle;
+                }).join('');
+
+                const cards = [
+                    {
+                        dot: '#34C759',
+                        title: 'Finished / Finishing Soon',
+                        subtitle: `Outer ring • ≤ 50 pgs left${finishingSoon.length ? ` • ${finishingSoon.join(', ')}` : ''}`,
+                        count: finishingSoon.length
+                    },
+                    {
+                        dot: '#007AFF',
+                        title: 'Steady Pace',
+                        subtitle: `Inner ring • Avg 15+ pgs/log${steadyPace.length ? ` • ${steadyPace.join(', ')}` : ''}`,
+                        count: steadyPace.length
+                    },
+                    {
+                        dot: '#FF9500',
+                        title: 'Slow Pace',
+                        subtitle: `Inner ring • Avg 5–14 pgs/log${slowPace.length ? ` • ${slowPace.join(', ')}` : ''}`,
+                        count: slowPace.length
+                    },
+                    {
+                        dot: '#94A3B8',
+                        title: 'Stalled / No Logs',
+                        subtitle: `Inner ring • < 5 pgs/log or no logs${stalledOrNoLogs.length ? ` • ${stalledOrNoLogs.join(', ')}` : ''}`,
+                        count: stalledOrNoLogs.length
+                    }
+                ];
+
+                paceEl.innerHTML = `
+                    <div class="flex justify-center py-2">
+                        <svg class="w-44 h-44" viewBox="0 0 180 180" aria-label="Nested reading pace ring chart">
+                            <circle cx="90" cy="90" r="${outerR}" fill="none" stroke="#DCFCE7" stroke-width="7"/>
+                            <circle cx="90" cy="90" r="${outerR}" fill="none" stroke="#34C759" stroke-width="7" stroke-linecap="round" stroke-dasharray="${outerDash} ${outerCirc}" transform="rotate(-90 90 90)"/>
+                            <circle cx="90" cy="90" r="${innerR}" fill="none" stroke="#F1F5F9" stroke-width="14"/>
+                            ${innerCircles}
+                            <text x="90" y="88" text-anchor="middle" class="fill-slate-900 text-[22px] font-extrabold">${finishingSoon.length}</text>
+                            <text x="90" y="106" text-anchor="middle" class="fill-emerald-600 text-[9px] font-extrabold tracking-wide uppercase">FINISHING</text>
+                        </svg>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${cards.map(c => `
+                            <div class="bg-slate-50/90 border border-slate-100 rounded-2xl px-3.5 py-3 flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:${c.dot}"></span>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-extrabold text-slate-900">${escapeHtml(c.title)}</div>
+                                        <div class="text-[11px] font-medium text-slate-500 mt-0.5">${escapeHtml(c.subtitle)}</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-extrabold text-slate-900 shrink-0">${c.count}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            if (booksEl) {
+                const byBook = new Map();
+                state.students.forEach(s => {
+                    const title = (s.book || '').trim();
+                    if (!title) return;
+                    const total = Math.max(1, Number(s.totalPages) || 1);
+                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                    const entry = byBook.get(title) || { count: 0, pctSum: 0 };
+                    entry.count += 1;
+                    entry.pctSum += (current / total) * 100;
+                    byBook.set(title, entry);
+                });
+                const rows = Array.from(byBook.entries()).sort((a, b) => b[1].count - a[1].count);
+                booksEl.innerHTML = rows.length
+                    ? rows.map(([title, info]) => `
+                        <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                            <span class="font-bold text-slate-800 truncate pr-2">${escapeHtml(title)}</span>
+                            <span class="text-slate-500 shrink-0">${info.count} readers • ${Math.round(info.pctSum / info.count)}%</span>
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs text-slate-500">No books assigned yet.</p>`;
+            }
+        }
+
+        function switchTab(tabName) {
+            const validTabs = ['roster', 'alerts', 'insights', 'settings'];
+            const activeTab = validTabs.includes(tabName) ? tabName : 'roster';
+
+            validTabs.forEach(name => {
+                const section = document.getElementById(`tab-${name}`);
+                const btn = document.getElementById(`tabBtn-${name}`);
+                const isActive = name === activeTab;
+                if (section) section.classList.toggle('hidden', !isActive);
+                if (btn) {
+                    btn.classList.toggle('active', isActive);
+                    btn.classList.toggle('text-ios-blue', isActive);
+                    btn.classList.toggle('text-slate-400', !isActive);
+                }
+            });
+
+            if (activeTab === 'roster') renderRoster();
+            if (activeTab === 'alerts') renderAlerts();
+            if (activeTab === 'insights') renderInsights();
+            if (activeTab === 'settings') renderSettingsUI();
+            updateAlertBadge();
+        }
+
         // Initial render
-        renderRoster();
-        updateAlertBadge();
+        switchTab('roster');
     </script>
 </body>
 </html>
