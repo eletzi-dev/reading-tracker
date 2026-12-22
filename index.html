@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
     <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0 32 4 44 14'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -66,7 +66,7 @@
             <div class="w-9 h-9 rounded-xl bg-ios-blue flex items-center justify-center text-white shadow-sm shrink-0" aria-label="Reading Tracker Logo">
                 <svg class="w-full h-full" viewBox="0 0 180 180" aria-hidden="true">
                     <rect width="180" height="180" rx="40" fill="#007AFF"/>
-                    <path fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0-32 4-44 14"/>
+                    <path fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0 32 4 44 14"/>
                 </svg>
             </div>
         </div>
@@ -1062,10 +1062,6 @@
                 const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
                 const pct = Math.round((current / total) * 100);
                 const status = getStudentStatus(s);
-                const habits = getStudentReadingHabits(s);
-                const habitSummary = habits.checkInCount > 0
-                    ? `Avg ${habits.avgPace} pg/log • ${habits.weeklyPages} pg/7d${habits.estCheckInsLeft ? ` • ~${habits.estCheckInsLeft} logs left` : ''}`
-                    : 'No reading habit data yet';
                 const badge = status === 'finished'
                     ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
                     : status === 'checked_in'
@@ -1094,7 +1090,7 @@
                                 <div class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width:${pct}%"></div>
                             </div>
                         </div>
-                        <p class="text-[11px] font-medium text-slate-500">${escapeHtml(habitSummary)}</p>
+                        <p class="text-[11px] font-medium text-slate-500">More logs needed</p>
                     </div>
                 `;
             }).join('');
