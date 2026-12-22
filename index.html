@@ -64,9 +64,8 @@
                 <p class="text-[11px] font-medium text-slate-500">Independent Reading Conferences</p>
             </div>
             <div class="w-9 h-9 rounded-xl bg-ios-blue flex items-center justify-center text-white shadow-sm shrink-0" aria-label="Reading Tracker Logo">
-                <svg class="w-full h-full" viewBox="0 0 180 180" aria-hidden="true">
-                    <rect width="180" height="180" rx="40" fill="#007AFF"/>
-                    <path fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0 32 4 44 14"/>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                 </svg>
             </div>
         </div>
@@ -540,7 +539,8 @@
                 { id: 's1', name: 'Maya Lin', period: 'Period 4', book: 'The Outsiders', currentPage: 112, totalPages: 180, lastCheckIn: todayKey(), logs: [] },
                 { id: 's2', name: "Liam O'Connor", period: 'Period 5', book: 'Long Way Down', currentPage: 265, totalPages: 310, lastCheckIn: '', logs: [] },
                 { id: 's3', name: 'Sofia Patel', period: 'Period 6', book: 'Fahrenheit 451', currentPage: 158, totalPages: 158, lastCheckIn: todayKey(), logs: [] },
-                { id: 's4', name: 'Noah Brooks', period: 'Period 9', book: 'Percy Jackson', currentPage: 45, totalPages: 377, lastCheckIn: '', logs: [] }
+                { id: 's4', name: 'Noah Brooks', period: 'Period 9', book: 'Percy Jackson', currentPage: 45, totalPages: 377, lastCheckIn: '', logs: [] },
+                { id: 's5', name: 'Chloe Rivera', period: 'Period 4', book: 'No book assigned', currentPage: 0, totalPages: 250, lastCheckIn: '', logs: [] }
             ]
         };
 
@@ -1724,6 +1724,15 @@
         function openQuickLog(studentId) {
             const student = state.students.find(s => s.id === studentId);
             if (!student) return;
+
+            const bookTitle = String(student.book || '').trim().toLowerCase();
+            const isPlaceholderBook = !bookTitle || bookTitle === 'no book assigned' || bookTitle === 'no book' || bookTitle === 'tbd' || bookTitle === 'placeholder';
+            const hasNeverCheckedIn = !student.lastCheckIn && (!Array.isArray(student.logs) || student.logs.length === 0);
+            if (isPlaceholderBook && hasNeverCheckedIn) {
+                openEditStudent(student.id);
+                return;
+            }
+
             activeStudentKey = student.id;
 
             const nameEl = document.getElementById('quickLogName');
