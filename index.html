@@ -1799,19 +1799,43 @@
             reader.onload = () => {
                 try {
                     const raw = JSON.parse(String(reader.result || ''));
-                    const data = raw && typeof raw === 'object' && raw.state && typeof raw.state === 'object'
-                        ? raw.state
-                        : raw;
+                    const data = raw && typeof raw === 'object'
+                        ? (raw.state && typeof raw.state === 'object'
+                            ? raw.state
+                            : (raw.data && typeof raw.data === 'object' ? raw.data : raw))
+                        : null;
 
-                    if (!data || !Array.isArray(data.students)) {
+                    const studentsSource = Array.isArray(data?.students)
+                        ? data.students
+                        : (Array.isArray(data?.roster) ? data.roster : null);
+
+                    if (!data || !studentsSource) {
                         showToast('Invalid backup file');
                         return;
                     }
 
-                    const classes = Array.isArray(data.classes) && data.classes.length
-                        ? data.classes.map(c => String(c))
-                        : Array.from(new Set(data.students.map(s => s.period).filter(Boolean)));
-                    const finalClasses = classes.length ? classes : defaultState.classes.slice();
+                    const normalizedStudents = studentsSource
+                        .filter(s => s && typeof s === 'object')
+                        .map((s, idx) => ({
+                            id: String(s.id || `s_restore_${idx}_${Date.now()}`),
+                            name: String(s.name || 'Unnamed Student').trim(),
+                            period: String(s.period || data.selectedPeriod || defaultState.classes[0]),
+                            book: String(s.book || 'No book assigned'),
+                            currentPage: Math.max(0, Number(s.currentPage) || 0),
+                            totalPages: Math.max(1, Number(s.totalPages) || 250),
+                            lastCheckIn: String(s.lastCheckIn || ''),
+                            logs: Array.isArray(s.logs) ? s.logs : [],
+                            needsNewBook: Boolean(s.needsNewBook)
+                        }));
+
+                    const rawClasses = Array.isArray(data.classes) && data.classes.length
+                        ? data.classes
+                        : (Array.isArray(data.periods) && data.periods.length
+                            ? data.periods
+                            : Array.from(new Set(normalizedStudents.map(s => s.period).filter(Boolean))));
+                    const finalClasses = rawClasses.length
+                        ? Array.from(new Set(rawClasses.map(c => String(c).trim()).filter(Boolean)))
+                        : defaultState.classes.slice();
                     const selectedPeriod = finalClasses.includes(data.selectedPeriod)
                         ? data.selectedPeriod
                         : finalClasses[0];
@@ -1821,10 +1845,13 @@
                         classes: finalClasses,
                         selectedPeriod,
                         settings,
-                        students: data.students
+                        students: normalizedStudents
                     };
 
                     saveState();
+                    try {
+                        localStorage.removeItem(COMPLETE_KEY);
+                    } catch (_) {}
                     renderSettingsUI();
                     renderRoster();
                     renderInsights();
