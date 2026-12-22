@@ -455,6 +455,14 @@
                 </button>
             </div>
             <div id="scannerReader" class="w-full rounded-2xl overflow-hidden bg-slate-900 min-h-[220px]"></div>
+            <div id="scannerReader" class="relative w-full rounded-2xl overflow-hidden bg-slate-900 min-h-[220px]">
+                <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4" aria-hidden="true">
+                    <svg class="w-full max-w-[260px] h-[132px] text-white/90 drop-shadow" viewBox="0 0 260 132" fill="none">
+                        <path d="M26 4H10a6 6 0 0 0-6 6v16M234 4h16a6 6 0 0 1 6 6v16M4 106v16a6 6 0 0 0 6 6h16M256 106v16a6 6 0 0 1-6 6h-16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <line x1="20" y1="66" x2="240" y2="66" stroke="#34C759" stroke-width="2" stroke-dasharray="6 6" opacity="0.85"/>
+                    </svg>
+                </div>
+            </div>
             <p id="scannerStatus" class="text-xs font-semibold text-slate-500 text-center">Starting camera...</p>
             <div class="pt-1 border-t border-slate-100 flex gap-2">
                 <input id="manualIsbnInput" type="text" inputmode="numeric" placeholder="Or type ISBN manually"
@@ -784,7 +792,14 @@
                 const badge = status === 'finished'
                     ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
                     : status === 'checked_in'
-                        ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-ios-blue">Checked In</span>'
+                        ? (() => {
+                            const latestLog = logs[0];
+                            const isAbsentToday = latestLog && (latestLog.day || String(latestLog.date || '').slice(0, 10)) === today && /\babsent\b/i.test(String(latestLog.note || ''));
+                            if (isAbsentToday) {
+                                return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">Absent</span>';
+                            }
+                            return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-ios-blue">Checked In</span>';
+                        })()
                         : (() => {
                             const absentCount = logs.filter(l => /\babsent\b/i.test(String(l?.note || ''))).length;
                             if (absentCount > 0) {
@@ -1276,7 +1291,7 @@
                         <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(item.student.name)}</h3>
                         <p class="text-xs font-medium text-slate-500">${escapeHtml(item.reason)}</p>
                     </div>
-                    <span class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 shrink-0">${escapeHtml(item.student.period)}</span>
+                    <span class="px-2.5 py-1 text-[11px] font-bold rounded-full border ${getClassColor(item.student.period).badge} shrink-0">${escapeHtml(item.student.period)}</span>
                 </div>
             `).join('');
         }
@@ -1311,50 +1326,104 @@
             }
 
             if (paceList) {
-                const buckets = [
-                    { label: 'Fast (25+ pg/log)', color: '#34C759', count: 0 },
-                    { label: 'Steady (15–24 pg/log)', color: '#007AFF', count: 0 },
-                    { label: 'Building (1–14 pg/log)', color: '#FF9500', count: 0 },
-                    { label: 'No pace yet', color: '#CBD5E1', count: 0 }
-                ];
-                state.students.forEach(s => {
-                    const pace = getStudentReadingHabits(s).avgPace;
-                    if (pace >= 25) buckets[0].count += 1;
-                    else if (pace >= 15) buckets[1].count += 1;
-                    else if (pace > 0) buckets[2].count += 1;
-                    else buckets[3].count += 1;
+                const totalStudents = Math.max(1, state.students.length);
+
+                const finishingStudents = state.students.filter(s => {
+                    const total = Math.max(1, Number(s.totalPages) || 1);
+                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                    return (total - current) <= 50;
                 });
 
-                const totalStudents = state.students.length;
-                let gradientStops = '#E2E8F0 0% 100%';
-                if (totalStudents > 0) {
-                    let cursorPct = 0;
-                    const stops = buckets
-                        .filter(b => b.count > 0)
-                        .map(b => {
-                            const start = cursorPct;
-                            cursorPct += (b.count / totalStudents) * 100;
-                            return `${b.color} ${start.toFixed(2)}% ${cursorPct.toFixed(2)}%`;
-                        });
-                    if (stops.length) gradientStops = stops.join(', ');
-                }
+                const steadyStudents = [];
+                const slowStudents = [];
+                const stalledStudents = [];
 
-                const legendHtml = buckets.map(b => `
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
-                        <span class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
-                            ${escapeHtml(b.label)}
-                        </span>
-                        <span class="font-bold text-slate-900">${b.count}</span>
-                    </div>
-                `).join('');
+                state.students.forEach(s => {
+                    const pace = getStudentReadingHabits(s).avgPace;
+                    if (pace >= 15) steadyStudents.push(s);
+                    else if (pace >= 5) slowStudents.push(s);
+                    else stalledStudents.push(s);
+                });
+
+                const outerRadius = 66;
+                const outerCircumference = 2 * Math.PI * outerRadius;
+                const outerPct = Math.min(1, finishingStudents.length / totalStudents);
+                const outerDash = outerPct * outerCircumference;
+
+                const innerRadius = 45;
+                const innerCircumference = 2 * Math.PI * innerRadius;
+                const innerSegments = [
+                    { color: '#007AFF', count: steadyStudents.length },
+                    { color: '#FF9500', count: slowStudents.length },
+                    { color: '#94A3B8', count: stalledStudents.length }
+                ];
+
+                let innerOffset = 0;
+                const innerArcsHtml = innerSegments.map(seg => {
+                    if (seg.count <= 0) return '';
+                    const len = (seg.count / totalStudents) * innerCircumference;
+                    const arc = `<circle cx="84" cy="84" r="${innerRadius}" fill="none" stroke="${seg.color}" stroke-width="15" stroke-dasharray="${len.toFixed(2)} ${innerCircumference.toFixed(2)}" stroke-dashoffset="${(-innerOffset).toFixed(2)}"></circle>`;
+                    innerOffset += len;
+                    return arc;
+                }).join('');
+
+                const formatNames = arr => arr.length ? arr.map(s => escapeHtml(s.name)).join(', ') : 'None';
+
+                const cards = [
+                    {
+                        dot: '#22C55E',
+                        title: 'Finished / Finishing Soon',
+                        sub: `Outer ring • ≤ 50 pgs left • ${formatNames(finishingStudents)}`,
+                        count: finishingStudents.length
+                    },
+                    {
+                        dot: '#007AFF',
+                        title: 'Steady Pace',
+                        sub: `Inner ring • Avg 15+ pgs/log • ${formatNames(steadyStudents)}`,
+                        count: steadyStudents.length
+                    },
+                    {
+                        dot: '#FF9500',
+                        title: 'Slow Pace',
+                        sub: `Inner ring • Avg 5–14 pgs/log • ${formatNames(slowStudents)}`,
+                        count: slowStudents.length
+                    },
+                    {
+                        dot: '#94A3B8',
+                        title: 'Stalled / No Logs',
+                        sub: `Inner ring • < 5 pgs/log or no logs • ${formatNames(stalledStudents)}`,
+                        count: stalledStudents.length
+                    }
+                ];
 
                 paceList.innerHTML = `
-                    <div class="flex items-center gap-4">
-                        <div class="w-24 h-24 rounded-full shrink-0 border border-slate-100 shadow-inner"
-                             style="background: conic-gradient(${gradientStops})"
-                             role="img" aria-label="Reading pace distribution pie chart"></div>
-                        <div class="flex-1 space-y-1.5">${legendHtml}</div>
+                    <div class="flex flex-col items-center py-1">
+                        <div class="relative w-44 h-44 flex items-center justify-center">
+                            <svg class="w-44 h-44 -rotate-90" viewBox="0 0 168 168" role="img" aria-label="Reading pace distribution nested ring chart">
+                                <circle cx="84" cy="84" r="${outerRadius}" fill="none" stroke="#DCFCE7" stroke-width="13"></circle>
+                                <circle cx="84" cy="84" r="${outerRadius}" fill="none" stroke="#22C55E" stroke-width="13" stroke-linecap="round" stroke-dasharray="${outerDash.toFixed(2)} ${outerCircumference.toFixed(2)}"></circle>
+                                <circle cx="84" cy="84" r="${innerRadius}" fill="none" stroke="#E2E8F0" stroke-width="15"></circle>
+                                ${innerArcsHtml}
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span class="text-2xl font-extrabold text-slate-900 leading-none">${finishingStudents.length}</span>
+                                <span class="text-[10px] font-extrabold tracking-wider text-green-600 uppercase mt-1">FINISHING</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${cards.map(c => `
+                            <div class="bg-slate-50/90 rounded-2xl px-3.5 py-3 flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:${c.dot}"></span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-extrabold text-slate-900">${escapeHtml(c.title)}</p>
+                                        <p class="text-[11px] font-medium text-slate-500 mt-0.5 break-words">${c.sub}</p>
+                                    </div>
+                                </div>
+                                <span class="text-sm font-extrabold text-slate-900 shrink-0">${c.count}</span>
+                            </div>
+                        `).join('')}
                     </div>
                 `;
             }
