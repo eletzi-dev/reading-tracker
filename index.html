@@ -1381,46 +1381,30 @@
             student.currentPage = newPage;
             student.lastCheckIn = date;
             if (!Array.isArray(student.logs)) student.logs = [];
-            const entry = { date, page: newPage, delta, note };
-            student.logs.unshift(entry);
+            student.logs.unshift({ date, page: newPage, delta, note });
 
             saveState();
-            syncCheckInToSheet(student, entry);
             closeQuickLog();
             renderRoster();
             updateAlertBadge();
             showToast('Check-in saved');
         }
 
-        function syncCheckInToSheet(student, entry) {
-            try {
-                if (!state.settings?.syncEnabled) return;
-                const webhookUrl = String(state.settings?.sheetWebhookUrl || '').trim();
-                if (!webhookUrl) return;
+        function saveAndNextQuickLog() {
+            const currentId = activeStudentKey;
+            const student = state.students.find(s => s.id === currentId);
+            if (!student) return;
 
-                const payload = {
-                    studentId: student.id,
-                    name: student.name,
-                    period: student.period,
-                    book: student.book || '',
-                    totalPages: Number(student.totalPages) || 0,
-                    date: entry.date,
-                    page: entry.page,
-                    delta: entry.delta,
-                    note: entry.note || ''
-                };
+            const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
+            const currentIdx = periodStudents.findIndex(s => s.id === currentId);
+            const nextStudent = currentIdx >= 0 && currentIdx + 1 < periodStudents.length
+                ? periodStudents[currentIdx + 1]
+                : null;
 
-                // Use no-cors + text/plain so Apps Script Web Apps accept the POST without CORS preflight failure
-                fetch(webhookUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                }).catch(err => {
-                    console.error('Google Sheet sync error:', err);
-                });
-            } catch (err) {
-                console.error('Google Sheet sync setup error:', err);
+            saveQuickLog();
+
+            if (nextStudent) {
+                openQuickLog(nextStudent.id);
             }
         }
 
