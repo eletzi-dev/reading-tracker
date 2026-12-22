@@ -997,27 +997,20 @@
 
             const recentDeltas = positiveDeltas.slice(0, 3);
             const avgPagesPerCheckIn = recentDeltas.reduce((a, b) => a + b, 0) / recentDeltas.length;
-            const checkInsNeeded = Math.ceil(remaining / avgPagesPerCheckIn);
+            const checkInsLeft = Math.max(1, Math.ceil(remaining / avgPagesPerCheckIn));
 
-            // Estimate cadence in days between check-ins from the last 3 dated logs (default 3.5 days)
-            let cadenceDays = 3.5;
-            const datedLogs = logs
-                .map(l => Date.parse(l.date))
-                .filter(ts => Number.isFinite(ts))
-                .sort((a, b) => b - a)
-                .slice(0, 3)
-                .sort((a, b) => a - b);
-            if (datedLogs.length >= 2) {
-                const spanDays = (datedLogs[datedLogs.length - 1] - datedLogs[0]) / (1000 * 60 * 60 * 24);
-                const intervals = datedLogs.length - 1;
-                if (spanDays > 0 && intervals > 0) {
-                    cadenceDays = Math.max(1, Math.min(14, spanDays / intervals));
+            const finishDate = new Date();
+            let weekdaysRemaining = checkInsLeft;
+            while (weekdaysRemaining > 0) {
+                finishDate.setDate(finishDate.getDate() + 1);
+                const day = finishDate.getDay();
+                if (day !== 0 && day !== 6) {
+                    weekdaysRemaining -= 1;
                 }
             }
 
-            const estDate = new Date(Date.now() + checkInsNeeded * cadenceDays * 24 * 60 * 60 * 1000);
-            const label = estDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-            return `Est. finish: ${label}`;
+            const formatted = finishDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return `Est. finish: ${formatted}`;
         }
 
         function renderRoster() {
@@ -1062,6 +1055,22 @@
                 const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
                 const pct = Math.round((current / total) * 100);
                 const status = getStudentStatus(s);
+                const habits = getStudentReadingHabits(s);
+                const logs = Array.isArray(s.logs) ? s.logs : [];
+                const pagesByDate = new Map();
+                logs.forEach(l => {
+                    const delta = Number(l.delta);
+                    if (!Number.isFinite(delta) || delta <= 0) return;
+                    const dayKey = String(l.day || (l.date ? String(l.date).slice(0, 10) : '')).trim();
+                    if (!dayKey) return;
+                    pagesByDate.set(dayKey, (pagesByDate.get(dayKey) || 0) + delta);
+                });
+                const paceText = pagesByDate.size > 0
+                    ? Array.from(pagesByDate.entries())
+                        .sort((a, b) => b[0].localeCompare(a[0]))
+                        .map(([day, pgs]) => `${day}: ${pgs} pgs`)
+                        .join(' • ')
+                    : 'More logs needed';
                 const badge = status === 'finished'
                     ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
                     : status === 'checked_in'
@@ -1090,7 +1099,7 @@
                                 <div class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width:${pct}%"></div>
                             </div>
                         </div>
-                        <p class="text-[11px] font-medium text-slate-500">More logs needed</p>
+                        <p class="text-[11px] font-medium text-slate-500">${escapeHtml(paceText)}</p>
                     </div>
                 `;
             }).join('');
