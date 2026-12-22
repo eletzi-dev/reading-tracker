@@ -612,6 +612,9 @@
         let html5QrCodeLoadingPromise = null;
         let scannerTransitionPromise = null;
         let isHandlingBarcodeScan = false;
+        let scannerMediaStream = null;
+        let scannerFrameRequest = null;
+        let scannerStopRequested = false;
 
         function getStudentReadingHabits(student) {
             const logs = Array.isArray(student?.logs) ? student.logs : [];
@@ -918,41 +921,126 @@
             const statusEl = document.getElementById('scannerStatus');
             const manualEl = document.getElementById('manualIsbnInput');
             isHandlingBarcodeScan = false;
+            scannerStopRequested = false;
             if (manualEl) manualEl.value = '';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             statusEl.textContent = 'Starting camera...';
 
-            const loaded = await ensureHtml5QrCodeLoaded();
-            if (!loaded || typeof Html5Qrcode === 'undefined') {
-                statusEl.textContent = 'Scanner library unavailable. Enter ISBN manually below.';
-                return;
-            }
-
-            // Explicitly request camera permission so browsers/iOS prompt for access before starting scanner
             if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
                 statusEl.textContent = 'Camera requires HTTPS or a supported browser. Type the ISBN below.';
                 return;
             }
 
-            try {
-                const permStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' } },
-                    audio: false
-                });
-                permStream.getTracks().forEach(track => track.stop());
-            } catch (permErr) {
-                console.error('Camera permission error:', permErr);
-                statusEl.textContent = permErr && permErr.name === 'NotAllowedError'
-                    ? 'Camera permission denied. Allow camera access in browser settings or type ISBN below.'
-                    : 'Unable to access camera. Type the ISBN below.';
-                return;
-            }
-
             await runScannerTransition(async () => {
                 await closeBarcodeScanner();
+                scannerStopRequested = false;
+
                 const readerEl = document.getElementById('scannerReader');
-                if (readerEl) readerEl.innerHTML = '';
+                if (!readerEl) return;
+                readerEl.innerHTML = '';
+
+                const video = document.createElement('video');
+                video.setAttribute('playsinline', '');
+                video.setAttribute('autoplay', '');
+                video.muted = true;
+                video.className = 'w-full h-[240px] object-cover bg-slate-900 rounded-2xl';
+                readerEl.appendChild(video);
+
+                let stream = null;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' } },
+                        audio: false
+                    });
+                } catch (backCamErr) {
+                    console.warn('Back camera fallback:', backCamErr);
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: 'user' },
+                            audio: false
+                        });
+                    } catch (permErr) {
+                        console.error('Camera permission error:', permErr);
+                        statusEl.textContent = permErr && permErr.name === 'NotAllowedError'
+                            ? 'Camera permission denied. Allow camera access in browser settings or type ISBN below.'
+                            : 'Unable to access camera. Type the ISBN below.';
+                        return;
+                    }
+                }
+
+                if (scannerStopRequested) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+
+                scannerMediaStream = stream;
+                video.srcObject = stream;
+
+                try {
+                    await video.play();
+                } catch (playErr) {
+                    console.warn('Video play warning:', playErr);
+                }
+
+                if (scannerStopRequested) {
+                    await closeBarcodeScanner();
+                    return;
+                }
+
+                statusEl.textContent = 'Align barcode inside the frame...';
+
+                if (typeof BarcodeDetector !== 'undefined') {
+                    let detector = null;
+                    try {
+                        detector = new BarcodeDetector({
+                            formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
+                        });
+                    } catch (detErr) {
+                        console.warn('BarcodeDetector init warning:', detErr);
+                    }
+
+                    if (detector) {
+                        const scanLoop = async () => {
+                            if (scannerStopRequested || isHandlingBarcodeScan || !scannerMediaStream) return;
+                            try {
+                                if (video.readyState >= 2) {
+                                    const barcodes = await detector.detect(video);
+                                    if (barcodes && barcodes.length > 0 && !isHandlingBarcodeScan) {
+                                        const rawValue = barcodes[0].rawValue || '';
+                                        const candidates = getIsbnCandidates(rawValue);
+                                        const validIsbn = candidates.find(isValidIsbn) || candidates[0] || '';
+                                        if (validIsbn) {
+                                            isHandlingBarcodeScan = true;
+                                            statusEl.textContent = `Found ISBN ${validIsbn}. Looking up book...`;
+                                            lookupBookByIsbn(validIsbn);
+                                            return;
+                                        }
+                                    }
+                                }
+                            } catch (detectErr) {
+                                // Ignore transient frame decode errors
+                            }
+                            if (!scannerStopRequested && !isHandlingBarcodeScan) {
+                                scannerFrameRequest = requestAnimationFrame(scanLoop);
+                            }
+                        };
+                        scannerFrameRequest = requestAnimationFrame(scanLoop);
+                        return;
+                    }
+                }
+
+                const loaded = await ensureHtml5QrCodeLoaded();
+                if (!loaded || typeof Html5Qrcode === 'undefined' || scannerStopRequested) {
+                    statusEl.textContent = 'Camera active. Type ISBN below if auto-scan is unsupported.';
+                    return;
+                }
+
+                const fallbackId = 'scannerFallbackReader';
+                const fallbackDiv = document.createElement('div');
+                fallbackDiv.id = fallbackId;
+                fallbackDiv.className = 'hidden';
+                readerEl.appendChild(fallbackDiv);
 
                 const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
                     ? [
@@ -965,45 +1053,47 @@
                     : undefined;
 
                 html5QrCodeScanner = formats
-                    ? new Html5Qrcode('scannerReader', { formatsToSupport: formats, verbose: false })
-                    : new Html5Qrcode('scannerReader');
+                    ? new Html5Qrcode(fallbackId, { formatsToSupport: formats, verbose: false })
+                    : new Html5Qrcode(fallbackId);
 
-                const onScanSuccess = (decodedText) => {
-                    if (isHandlingBarcodeScan) return;
-                    const candidates = getIsbnCandidates(decodedText);
-                    const validIsbn = candidates.find(isValidIsbn) || candidates[0] || '';
-                    if (!validIsbn) return;
-                    isHandlingBarcodeScan = true;
-                    statusEl.textContent = `Found ISBN ${validIsbn}. Looking up book...`;
-                    lookupBookByIsbn(validIsbn);
+                const scanCanvas = document.createElement('canvas');
+                const scanCtx = scanCanvas.getContext('2d');
+                const fallbackLoop = async () => {
+                    if (scannerStopRequested || isHandlingBarcodeScan || !scannerMediaStream) return;
+                    try {
+                        if (video.readyState >= 2 && scanCtx && video.videoWidth > 0 && video.videoHeight > 0) {
+                            scanCanvas.width = video.videoWidth;
+                            scanCanvas.height = video.videoHeight;
+                            scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+                            const dataUrl = scanCanvas.toDataURL('image/jpeg', 0.8);
+                            const img = new Image();
+                            img.src = dataUrl;
+                            await new Promise((resolve) => {
+                                img.onload = resolve;
+                                img.onerror = resolve;
+                            });
+                            if (img.width > 0 && html5QrCodeScanner && !scannerStopRequested && !isHandlingBarcodeScan) {
+                                const file = await (await fetch(dataUrl)).blob();
+                                const decoded = await html5QrCodeScanner.scanFileV2(new File([file], 'frame.jpg', { type: 'image/jpeg' }), false);
+                                const decodedText = decoded?.decodedText || '';
+                                const candidates = getIsbnCandidates(decodedText);
+                                const validIsbn = candidates.find(isValidIsbn) || candidates[0] || '';
+                                if (validIsbn && !isHandlingBarcodeScan) {
+                                    isHandlingBarcodeScan = true;
+                                    statusEl.textContent = `Found ISBN ${validIsbn}. Looking up book...`;
+                                    lookupBookByIsbn(validIsbn);
+                                    return;
+                                }
+                            }
+                        }
+                    } catch (fbErr) {
+                        // Ignore no-barcode frames
+                    }
+                    if (!scannerStopRequested && !isHandlingBarcodeScan) {
+                        scannerFrameRequest = requestAnimationFrame(fallbackLoop);
+                    }
                 };
-
-                const onScanFailure = () => {};
-
-                const cameraConfig = {
-                    fps: 10,
-                    qrbox: { width: 260, height: 120 },
-                    aspectRatio: 1.777
-                };
-
-                try {
-                    await html5QrCodeScanner.start(
-                        { facingMode: 'environment' },
-                        cameraConfig,
-                        onScanSuccess,
-                        onScanFailure
-                    );
-                    statusEl.textContent = 'Align barcode inside the frame...';
-                } catch (backCamErr) {
-                    console.warn('Back camera fallback:', backCamErr);
-                    await html5QrCodeScanner.start(
-                        { facingMode: 'user' },
-                        cameraConfig,
-                        onScanSuccess,
-                        onScanFailure
-                    );
-                    statusEl.textContent = 'Using front camera. Align barcode inside the frame...';
-                }
+                scannerFrameRequest = requestAnimationFrame(fallbackLoop);
             });
         }
 
@@ -1077,11 +1167,28 @@
         function closeBarcodeScanner() {
             const modal = document.getElementById('scannerModal');
             isHandlingBarcodeScan = false;
+            scannerStopRequested = true;
             if (modal) {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             }
             return runScannerTransition(async () => {
+                if (scannerFrameRequest !== null) {
+                    cancelAnimationFrame(scannerFrameRequest);
+                    scannerFrameRequest = null;
+                }
+                if (scannerMediaStream) {
+                    try {
+                        scannerMediaStream.getTracks().forEach(track => track.stop());
+                    } catch (err) {
+                        console.warn('MediaStream stop warning:', err);
+                    }
+                    scannerMediaStream = null;
+                }
+                const readerEl = document.getElementById('scannerReader');
+                if (readerEl) {
+                    readerEl.innerHTML = '';
+                }
                 if (html5QrCodeScanner) {
                     try {
                         await html5QrCodeScanner.stop();
