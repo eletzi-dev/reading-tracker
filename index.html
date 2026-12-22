@@ -307,7 +307,8 @@
             <div>
                 <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Current Page</label>
                 <input id="quickPageInput" type="number" min="0"
-                       class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-center text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
+                       oninput="this.classList.remove('text-slate-400'); this.classList.add('text-slate-900');"
+                       class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-center text-lg font-extrabold text-slate-400 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
                 <div class="grid grid-cols-3 gap-2 mt-2">
                     <button type="button" onclick="appendQuickPageDigit('1')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">1</button>
                     <button type="button" onclick="appendQuickPageDigit('2')" class="py-2.5 bg-slate-100 text-slate-900 text-base font-extrabold rounded-xl active:scale-95 transition">2</button>
@@ -354,8 +355,12 @@
                         class="w-full py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
                     Save Check-In
                 </button>
+                <button type="button" onclick="absentAndNextQuickLog()"
+                        class="w-full py-3 bg-slate-200 text-slate-800 text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
+                    Absent &amp; Next
+                </button>
                 <button type="button" onclick="saveAndNextQuickLog()"
-                        class="w-full py-3 bg-ios-green text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
+                        class="col-span-2 w-full py-3 bg-ios-green text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
                     Save &amp; Next
                 </button>
             </div>
@@ -1081,7 +1086,7 @@
                             </div>
                         </div>
                         <div class="space-y-1">
-                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                            <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
                                 <span>Page ${current} / ${total} (${pct}%)</span>
                                 <span>${escapeHtml(getEstimatedFinishText(s))}</span>
                             </div>
@@ -1626,14 +1631,41 @@
                     byBook.set(title, entry);
                 });
                 const rows = Array.from(byBook.entries()).sort((a, b) => b[1].count - a[1].count);
-                booksEl.innerHTML = rows.length
-                    ? rows.map(([title, info]) => `
-                        <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
-                            <span class="font-bold text-slate-800 truncate pr-2">${escapeHtml(title)}</span>
-                            <span class="text-slate-500 shrink-0">${info.count} readers • ${Math.round(info.pctSum / info.count)}%</span>
-                        </div>
-                    `).join('')
-                    : `<p class="text-xs text-slate-500">No books assigned yet.</p>`;
+                let displayHtml = '';
+                if (rows.length > 0) {
+                    const topCount = rows[0][1].count;
+                    const tiedRows = rows.filter(([, info]) => info.count === topCount);
+
+                    if (rows.length > 5 && tiedRows.length > 5) {
+                        const shuffled = tiedRows.slice();
+                        for (let i = shuffled.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                        }
+                        const sampledFour = shuffled.slice(0, 4);
+                        const remainingTiedCount = tiedRows.length - 4;
+
+                        displayHtml = sampledFour.map(([title, info]) => `
+                            <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                                <span class="font-bold text-slate-800 truncate pr-2">${escapeHtml(title)}</span>
+                                <span class="text-slate-500 shrink-0">${info.count} readers • ${Math.round(info.pctSum / info.count)}%</span>
+                            </div>
+                        `).join('') + `
+                            <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                                <span class="font-bold text-slate-800 truncate pr-2">More tied at ${topCount} readers</span>
+                                <span class="text-slate-500 shrink-0">${remainingTiedCount} tied</span>
+                            </div>
+                        `;
+                    } else {
+                        displayHtml = rows.slice(0, 5).map(([title, info]) => `
+                            <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                                <span class="font-bold text-slate-800 truncate pr-2">${escapeHtml(title)}</span>
+                                <span class="text-slate-500 shrink-0">${info.count} readers • ${Math.round(info.pctSum / info.count)}%</span>
+                            </div>
+                        `).join('');
+                    }
+                }
+                booksEl.innerHTML = displayHtml || `<p class="text-xs text-slate-500">No books assigned yet.</p>`;
             }
         }
 
@@ -1658,6 +1690,317 @@
             if (activeTab === 'insights') renderInsights();
             if (activeTab === 'settings') renderSettingsUI();
             updateAlertBadge();
+        }
+
+        function setSheetVisibility(modalId, isOpen) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            const sheet = modal.firstElementChild;
+            if (isOpen) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (sheet) {
+                    sheet.classList.add('sheet-transition', 'sheet-closed');
+                    requestAnimationFrame(() => {
+                        sheet.classList.remove('sheet-closed');
+                        sheet.classList.add('sheet-open');
+                    });
+                }
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                if (sheet) {
+                    sheet.classList.remove('sheet-open');
+                    sheet.classList.add('sheet-closed');
+                }
+            }
+        }
+
+        function openQuickLog(studentId) {
+            const student = state.students.find(s => s.id === studentId);
+            if (!student) return;
+            activeStudentKey = student.id;
+
+            const nameEl = document.getElementById('quickLogName');
+            const bookEl = document.getElementById('quickLogBook');
+            const pageInput = document.getElementById('quickPageInput');
+            const noteInput = document.getElementById('quickNoteInput');
+
+            if (nameEl) nameEl.textContent = student.name;
+            if (bookEl) bookEl.textContent = `${student.book || 'No book assigned'} • ${student.period} • ${student.totalPages || 250} pgs`;
+            if (pageInput) {
+                const prevPage = String(Number(student.currentPage) || 0);
+                pageInput.value = '';
+                pageInput.placeholder = prevPage;
+                pageInput.dataset.defaultPage = prevPage;
+                pageInput.classList.remove('text-slate-900');
+                pageInput.classList.add('text-slate-400');
+            }
+            if (noteInput) noteInput.value = '';
+
+            setSheetVisibility('quickLogModal', true);
+        }
+
+        function closeQuickLog() {
+            activeStudentKey = null;
+            setSheetVisibility('quickLogModal', false);
+        }
+
+        function appendQuickPageDigit(digit) {
+            const input = document.getElementById('quickPageInput');
+            if (!input) return;
+            input.classList.remove('text-slate-400');
+            input.classList.add('text-slate-900');
+            const current = String(input.value || '').replace(/^0+(?=\d)/, '');
+            input.value = current === '0' ? String(digit) : current + String(digit);
+        }
+
+        function clearQuickPageInput() {
+            const input = document.getElementById('quickPageInput');
+            if (!input) return;
+            input.classList.remove('text-slate-400');
+            input.classList.add('text-slate-900');
+            input.value = '0';
+        }
+
+        function backspaceQuickPageInput() {
+            const input = document.getElementById('quickPageInput');
+            if (!input) return;
+            input.classList.remove('text-slate-400');
+            input.classList.add('text-slate-900');
+            const next = String(input.value || '').slice(0, -1);
+            input.value = next;
+        }
+
+        function applyConferenceQuickNote(note) {
+            const input = document.getElementById('quickNoteInput');
+            if (!input) return;
+            const existing = input.value.trim();
+            input.value = existing ? `${existing}; ${note}` : note;
+        }
+
+        function markQuickLogFinished() {
+            const student = state.students.find(s => s.id === activeStudentKey);
+            if (!student) return;
+            const pageInput = document.getElementById('quickPageInput');
+            if (pageInput) {
+                pageInput.classList.remove('text-slate-400');
+                pageInput.classList.add('text-slate-900');
+                pageInput.value = String(Math.max(0, Number(student.totalPages) || 0));
+            }
+            applyConferenceQuickNote('Finished Book');
+        }
+
+        function syncCheckInToSheet(payload) {
+            if (!state.settings?.syncEnabled || !state.settings?.sheetWebhookUrl) return;
+            try {
+                fetch(state.settings.sheetWebhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(err => console.error('Sheet sync error:', err));
+            } catch (err) {
+                console.error('Sheet sync dispatch error:', err);
+            }
+        }
+
+        function commitQuickLog(advanceToNext = false) {
+            const student = state.students.find(s => s.id === activeStudentKey);
+            if (!student) return;
+
+            const total = Math.max(1, Number(student.totalPages) || 1);
+            const prevPage = Math.max(0, Number(student.currentPage) || 0);
+            const pageInputEl = document.getElementById('quickPageInput');
+            const rawStr = (pageInputEl?.value || '').trim();
+            const rawPage = rawStr === '' ? prevPage : parseInt(rawStr, 10);
+            const nextPage = Number.isFinite(rawPage) ? Math.max(0, Math.min(total, rawPage)) : prevPage;
+            const delta = nextPage - prevPage;
+            const note = (document.getElementById('quickNoteInput')?.value || '').trim();
+            const stamp = todayKey();
+
+            student.currentPage = nextPage;
+            student.lastCheckIn = stamp;
+            student.logs = Array.isArray(student.logs) ? student.logs : [];
+            student.logs.unshift({
+                date: new Date().toISOString(),
+                day: stamp,
+                page: nextPage,
+                delta,
+                note
+            });
+
+            saveState();
+            syncCheckInToSheet({
+                studentId: student.id,
+                name: student.name,
+                period: student.period,
+                book: student.book,
+                page: nextPage,
+                delta,
+                totalPages: total,
+                note,
+                date: stamp
+            });
+
+            renderRoster();
+            updateAlertBadge();
+            showToast(`Saved check-in for ${student.name}`);
+
+            if (advanceToNext) {
+                const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
+                const idx = periodStudents.findIndex(s => s.id === student.id);
+                const nextStudent = idx >= 0 ? periodStudents[idx + 1] : null;
+                if (nextStudent) {
+                    openQuickLog(nextStudent.id);
+                    return;
+                }
+            }
+            closeQuickLog();
+        }
+
+        function saveQuickLog() {
+            commitQuickLog(false);
+        }
+
+        function saveAndNextQuickLog() {
+            commitQuickLog(true);
+        }
+
+        function absentAndNextQuickLog() {
+            const student = state.students.find(s => s.id === activeStudentKey);
+            if (!student) return;
+
+            const total = Math.max(1, Number(student.totalPages) || 1);
+            const currentPage = Math.max(0, Math.min(total, Number(student.currentPage) || 0));
+            const stamp = todayKey();
+            const existingNote = (document.getElementById('quickNoteInput')?.value || '').trim();
+            const note = existingNote ? `${existingNote}; Absent` : 'Absent';
+
+            student.lastCheckIn = stamp;
+            student.logs = Array.isArray(student.logs) ? student.logs : [];
+            student.logs.unshift({
+                date: new Date().toISOString(),
+                day: stamp,
+                page: currentPage,
+                delta: 0,
+                note
+            });
+
+            saveState();
+            syncCheckInToSheet({
+                studentId: student.id,
+                name: student.name,
+                period: student.period,
+                book: student.book,
+                page: currentPage,
+                delta: 0,
+                totalPages: total,
+                note,
+                date: stamp
+            });
+
+            renderRoster();
+            updateAlertBadge();
+            showToast(`Marked ${student.name} absent`);
+
+            const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
+            const idx = periodStudents.findIndex(s => s.id === student.id);
+            const nextStudent = idx >= 0 ? periodStudents[idx + 1] : null;
+            if (nextStudent) {
+                openQuickLog(nextStudent.id);
+                return;
+            }
+            closeQuickLog();
+        }
+
+        function closeHistory() {
+            setSheetVisibility('historyModal', false);
+        }
+
+        function openEditStudent(studentId = null) {
+            const student = studentId ? state.students.find(s => s.id === studentId) : null;
+            editingStudentKey = student ? student.id : null;
+
+            const titleEl = document.getElementById('editStudentTitle');
+            const nameInput = document.getElementById('editNameInput');
+            const periodSelect = document.getElementById('editPeriodSelect');
+            const bookInput = document.getElementById('editBookInput');
+            const currentInput = document.getElementById('editCurrentPageInput');
+            const totalInput = document.getElementById('editTotalPagesInput');
+            const deleteBtn = document.getElementById('deleteStudentBtn');
+
+            if (titleEl) titleEl.textContent = student ? 'Edit Student' : 'Add Student';
+            if (periodSelect) {
+                const targetPeriod = student?.period || state.selectedPeriod || state.classes[0] || '';
+                periodSelect.innerHTML = state.classes.map(c =>
+                    `<option value="${escapeHtml(c)}" ${c === targetPeriod ? 'selected' : ''}>${escapeHtml(c)}</option>`
+                ).join('');
+            }
+            if (nameInput) nameInput.value = student?.name || '';
+            if (bookInput) bookInput.value = student?.book || '';
+            if (currentInput) currentInput.value = String(student?.currentPage ?? 0);
+            if (totalInput) totalInput.value = String(student?.totalPages ?? 250);
+            if (deleteBtn) deleteBtn.classList.toggle('hidden', !student);
+
+            setSheetVisibility('editStudentModal', true);
+        }
+
+        function closeEditStudent() {
+            editingStudentKey = null;
+            setSheetVisibility('editStudentModal', false);
+        }
+
+        function saveStudentFromModal() {
+            const name = (document.getElementById('editNameInput')?.value || '').trim();
+            if (!name) {
+                showToast('Please enter a student name');
+                return;
+            }
+            const period = document.getElementById('editPeriodSelect')?.value || state.selectedPeriod || state.classes[0] || 'Period 4';
+            const book = (document.getElementById('editBookInput')?.value || '').trim();
+            const totalPages = Math.max(1, parseInt(document.getElementById('editTotalPagesInput')?.value, 10) || 250);
+            const rawCurrent = parseInt(document.getElementById('editCurrentPageInput')?.value, 10);
+            const currentPage = Number.isFinite(rawCurrent) ? Math.max(0, Math.min(totalPages, rawCurrent)) : 0;
+
+            if (editingStudentKey) {
+                const existing = state.students.find(s => s.id === editingStudentKey);
+                if (existing) {
+                    existing.name = name;
+                    existing.period = period;
+                    existing.book = book;
+                    existing.totalPages = totalPages;
+                    existing.currentPage = currentPage;
+                }
+            } else {
+                state.students.push({
+                    id: `s_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    name,
+                    period,
+                    book,
+                    currentPage,
+                    totalPages,
+                    lastCheckIn: '',
+                    logs: []
+                });
+            }
+
+            state.selectedPeriod = period;
+            saveState();
+            closeEditStudent();
+            renderRoster();
+            updateAlertBadge();
+            showToast('Student saved');
+        }
+
+        function deleteEditingStudent() {
+            if (!editingStudentKey) return;
+            state.students = state.students.filter(s => s.id !== editingStudentKey);
+            saveState();
+            closeEditStudent();
+            renderRoster();
+            updateAlertBadge();
+            showToast('Student removed');
         }
 
         // Initial render
