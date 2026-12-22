@@ -613,6 +613,194 @@
         let scannerTransitionPromise = null;
         let isHandlingBarcodeScan = false;
 
+        function getStudentReadingHabits(student) {
+            const logs = Array.isArray(student?.logs) ? student.logs : [];
+            const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            let weeklyPages = 0;
+            let positiveDeltaSum = 0;
+            let positiveDeltaCount = 0;
+            const pagesByDate = new Map();
+
+            logs.forEach(entry => {
+                if (!entry || typeof entry !== 'object') return;
+                const delta = Number(entry.delta) || 0;
+                const ts = Date.parse(entry.date);
+                if (!Number.isFinite(ts) || ts >= sevenDaysAgoMs) {
+                    if (delta > 0) weeklyPages += delta;
+                }
+                if (delta > 0) {
+                    positiveDeltaSum += delta;
+                    positiveDeltaCount += 1;
+                    const dayKey = String(entry.day || (Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 10) : '') || '').slice(0, 10);
+                    if (dayKey) {
+                        pagesByDate.set(dayKey, (pagesByDate.get(dayKey) || 0) + delta);
+                    }
+                }
+            });
+
+            const avgPace = positiveDeltaCount > 0 ? positiveDeltaSum / positiveDeltaCount : 0;
+            return {
+                checkInCount: logs.length,
+                weeklyPages,
+                avgPace,
+                pagesByDate
+            };
+        }
+
+        function getEstimatedFinishText(student) {
+            const total = Math.max(1, Number(student?.totalPages) || 1);
+            const current = Math.min(total, Math.max(0, Number(student?.currentPage) || 0));
+            if (current >= total) return 'Est. finish: Done';
+
+            const habits = getStudentReadingHabits(student);
+            if (habits.avgPace <= 0) return 'Est. finish: —';
+
+            const pagesLeft = total - current;
+            const checkInsLeft = Math.max(1, Math.ceil(pagesLeft / habits.avgPace));
+
+            const cursor = new Date();
+            cursor.setHours(0, 0, 0, 0);
+            let remainingWeekdays = checkInsLeft;
+            while (remainingWeekdays > 0) {
+                cursor.setDate(cursor.getDate() + 1);
+                const day = cursor.getDay();
+                if (day !== 0 && day !== 6) {
+                    remainingWeekdays -= 1;
+                }
+            }
+
+            const formatted = cursor.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return `Est. finish: ${formatted}`;
+        }
+
+        function renderPeriodBar() {
+            const bar = document.getElementById('periodBar');
+            if (!bar) return;
+
+            if (!state.classes.includes(state.selectedPeriod)) {
+                state.selectedPeriod = state.classes[0] || '';
+            }
+
+            bar.innerHTML = state.classes.map(period => {
+                const isSelected = period === state.selectedPeriod;
+                const palette = getClassColor(period);
+                const cls = isSelected
+                    ? palette.pillActive
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+                return `
+                    <button type="button" onclick="selectPeriod('${escapeHtml(period)}')"
+                            class="px-3.5 py-1.5 rounded-full text-xs font-bold transition active:scale-95 ${cls}">
+                        ${escapeHtml(period)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectPeriod(period) {
+            state.selectedPeriod = period;
+            saveState();
+            renderPeriodBar();
+            renderRoster();
+        }
+
+        function renderRoster() {
+            renderPeriodBar();
+
+            const rosterList = document.getElementById('rosterList');
+            const goal = Math.max(1, Number(state.settings?.weeklyGoalPages) || 50);
+            const selectedPeriod = state.selectedPeriod || state.classes[0] || '';
+            const periodStudents = state.students.filter(s => !selectedPeriod || s.period === selectedPeriod);
+
+            const totalGoalPages = periodStudents.length * goal;
+            const totalWeeklyPages = periodStudents.reduce((sum, s) => sum + getStudentReadingHabits(s).weeklyPages, 0);
+            const classPct = totalGoalPages > 0 ? Math.min(100, Math.round((totalWeeklyPages / totalGoalPages) * 100)) : 0;
+
+            const pctEl = document.getElementById('classGoalPct');
+            const barEl = document.getElementById('classGoalBar');
+            const pagesEl = document.getElementById('classGoalPages');
+            const targetEl = document.getElementById('classGoalTarget');
+            if (pctEl) pctEl.textContent = `${classPct}%`;
+            if (barEl) barEl.style.width = `${classPct}%`;
+            if (pagesEl) pagesEl.textContent = `${totalWeeklyPages} / ${totalGoalPages} pgs this week`;
+            if (targetEl) targetEl.textContent = `Goal: ${goal} pgs/student/wk`;
+
+            const bannerEl = document.getElementById('classSummaryBanner');
+            const today = todayKey();
+            const allCheckedIn = periodStudents.length > 0 && periodStudents.every(s => {
+                const total = Math.max(1, Number(s.totalPages) || 1);
+                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                return current >= total || s.lastCheckIn === today;
+            });
+            if (bannerEl) {
+                if (allCheckedIn && localStorage.getItem(COMPLETE_KEY) !== `${selectedPeriod}:${today}`) {
+                    bannerEl.classList.remove('hidden');
+                } else {
+                    bannerEl.classList.add('hidden');
+                }
+            }
+
+            if (!rosterList) return;
+            if (!periodStudents.length) {
+                rosterList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-medium text-slate-500 border border-slate-100 shadow-sm">No students in ${escapeHtml(selectedPeriod || 'this class')} yet.</div>`;
+                return;
+            }
+
+            rosterList.innerHTML = periodStudents.map(s => {
+                const total = Math.max(1, Number(s.totalPages) || 1);
+                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
+                const pct = Math.min(100, Math.round((current / total) * 100));
+                const logs = Array.isArray(s.logs) ? s.logs : [];
+                const habits = getStudentReadingHabits(s);
+
+                const status = current >= total
+                    ? 'finished'
+                    : (s.lastCheckIn === today ? 'checked_in' : 'needs_check_in');
+
+                const dateEntries = Array.from(habits.pagesByDate.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+                const paceText = dateEntries.length
+                    ? dateEntries.slice(0, 3).map(([day, pgs]) => `${day}: ${pgs} pgs`).join(' • ')
+                    : 'More logs needed';
+
+                const badge = status === 'finished'
+                    ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
+                    : status === 'checked_in'
+                        ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-ios-blue">Checked In</span>'
+                        : (() => {
+                            const absentCount = logs.filter(l => /\babsent\b/i.test(String(l?.note || ''))).length;
+                            if (absentCount > 0) {
+                                return `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">Absent ${absentCount} check-ins</span>`;
+                            }
+                            return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">Needs Check-In</span>';
+                        })();
+
+                return `
+                    <div onclick="openQuickLog('${escapeHtml(s.id)}')"
+                         class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2.5 cursor-pointer active:scale-[0.99] transition">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(s.name)}</h3>
+                                <p class="text-xs font-medium text-slate-500">${escapeHtml(s.book || 'No book assigned')}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${getClassColor(s.period).badge}">${escapeHtml(s.period)}</span>
+                                ${badge}
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                                <span>Page ${current} / ${total} (${pct}%)</span>
+                                <span>${escapeHtml(getEstimatedFinishText(s))}</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+                        <p class="text-[11px] font-medium text-slate-500">${escapeHtml(paceText)}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function normalizeIsbn(raw) {
             const cleaned = String(raw || '').toUpperCase().replace(/[^0-9X]/g, '');
             if (cleaned.length === 10 || cleaned.length === 13) return cleaned;
@@ -725,384 +913,53 @@
                 return;
             }
 
-            await runScannerTransition(async () => {
-                try {
-                    if (html5QrCodeScanner && html5QrCodeScanner.isScanning) {
-                        await html5QrCodeScanner.stop();
-                        await html5QrCodeScanner.clear();
-                    }
-                    if (!html5QrCodeScanner) {
-                        html5QrCodeScanner = new Html5Qrcode('scannerReader');
-                    }
-                    const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
-                        ? [
-                            Html5QrcodeSupportedFormats.EAN_13,
-                            Html5QrcodeSupportedFormats.EAN_8,
-                            Html5QrcodeSupportedFormats.UPC_A,
-                            Html5QrcodeSupportedFormats.UPC_E,
-                            Html5QrcodeSupportedFormats.CODE_128
-                        ]
-                        : undefined;
-                    await html5QrCodeScanner.start(
-                        { facingMode: { ideal: 'environment' } },
-                        {
-                            fps: 12,
-                            qrbox: (viewfinderWidth, viewfinderHeight) => ({
-                                width: Math.min(300, Math.max(180, Math.floor(viewfinderWidth * 0.85))),
-                                height: Math.min(150, Math.max(90, Math.floor(viewfinderHeight * 0.45)))
-                            }),
-                            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-                            formatsToSupport: formats
-                        },
-                        async (decodedText) => {
-                            if (isHandlingBarcodeScan) return;
-                            const isbn = normalizeIsbn(decodedText);
-                            if (!isbn || !isValidIsbn(isbn)) return;
-                            isHandlingBarcodeScan = true;
-                            statusEl.textContent = `Found ISBN ${isbn}. Matching book...`;
-                            await stopBarcodeScanner();
-                            await fetchBookByIsbn(isbn);
-                        },
-                        () => {}
-                    );
-                    statusEl.textContent = 'Aim at the ISBN barcode...';
-                } catch (err) {
-                    console.error('Camera start error:', err);
-                    statusEl.textContent = 'Camera blocked or unavailable. Type the ISBN below.';
-                }
-            });
-        }
-
-        async function stopBarcodeScanner() {
-            if (!html5QrCodeScanner) return;
-            await runScannerTransition(async () => {
-                try {
-                    if (html5QrCodeScanner.isScanning) {
-                        await html5QrCodeScanner.stop();
-                    }
-                    await html5QrCodeScanner.clear();
-                } catch (err) {
-                    console.error('Scanner stop error:', err);
-                }
-            });
-        }
-
-        async function closeBarcodeScanner() {
-            await stopBarcodeScanner();
-            const modal = document.getElementById('scannerModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function lookupManualIsbn() {
-            const rawInput = document.getElementById('manualIsbnInput').value || '';
-            const isbn = normalizeIsbn(rawInput);
-            if (!isbn || !isValidIsbn(isbn)) {
-                document.getElementById('scannerStatus').textContent = 'Enter a valid 10- or 13-digit ISBN.';
-                return;
-            }
-            isHandlingBarcodeScan = true;
-            document.getElementById('scannerStatus').textContent = `Matching ISBN ${isbn}...`;
-            await stopBarcodeScanner();
-            await fetchBookByIsbn(isbn);
-        }
-
-        async function fetchBookByIsbn(isbn) {
-            const statusEl = document.getElementById('scannerStatus');
-            const candidates = getIsbnCandidates(isbn);
-            let title = '';
-            let subtitle = '';
-            let pages = 0;
-
-            const pickBestMatch = (currTitle, currSubtitle, currPages, nextTitle, nextSubtitle, nextPages) => {
-                const cleanTitle = String(nextTitle || '').trim();
-                const cleanSub = String(nextSubtitle || '').trim();
-                const parsedPages = parseInt(nextPages, 10) || 0;
-                if (!currTitle && cleanTitle) currTitle = cleanTitle;
-                if (!currSubtitle && cleanSub) currSubtitle = cleanSub;
-                if ((!currPages || currPages <= 0) && parsedPages > 0) currPages = parsedPages;
-                return { title: currTitle, subtitle: currSubtitle, pages: currPages };
-            };
-
-            // 1. Open Library Books API (data + jscmd=details)
-            for (const code of candidates) {
-                if (title && pages > 0) break;
-                try {
-                    const olRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(code)}&format=json&jscmd=data`);
-                    if (olRes.ok) {
-                        const olData = await olRes.json();
-                        const book = olData[`ISBN:${code}`];
-                        if (book) {
-                            const merged = pickBestMatch(title, subtitle, pages, book.title, book.subtitle, book.number_of_pages);
-                            title = merged.title;
-                            subtitle = merged.subtitle;
-                            pages = merged.pages;
-                        }
-                    }
-                } catch (err) {
-                    console.error('Open Library data lookup error:', err);
-                }
-
-                if (!title || !pages) {
-                    try {
-                        const detRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(code)}&format=json&jscmd=details`);
-                        if (detRes.ok) {
-                            const detData = await detRes.json();
-                            const details = detData[`ISBN:${code}`]?.details;
-                            if (details) {
-                                const merged = pickBestMatch(title, subtitle, pages, details.title, details.subtitle, details.number_of_pages);
-                                title = merged.title;
-                                subtitle = merged.subtitle;
-                                pages = merged.pages;
-                            }
-                        }
-                    } catch (err) {
-                        console.error('Open Library details lookup error:', err);
-                    }
-                }
-            }
-
-            // 2. Google Books API (exact ISBN query across 13/10 variants)
-            for (const code of candidates) {
-                if (title && pages > 0) break;
-                try {
-                    const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(code)}&maxResults=3`);
-                    if (gbRes.ok) {
-                        const gbData = await gbRes.json();
-                        const items = Array.isArray(gbData.items) ? gbData.items : [];
-                        for (const item of items) {
-                            const info = item?.volumeInfo;
-                            if (!info) continue;
-                            const merged = pickBestMatch(title, subtitle, pages, info.title, info.subtitle, info.pageCount);
-                            title = merged.title;
-                            subtitle = merged.subtitle;
-                            pages = merged.pages;
-                            if (title && pages > 0) break;
-                        }
-                    }
-                } catch (err) {
-                    console.error('Google Books lookup error:', err);
-                }
-            }
-
-            // 3. Open Library Search fallback (helps when edition page count is missing)
-            if (!title || !pages) {
-                for (const code of candidates) {
-                    try {
-                        const searchRes = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(code)}&limit=1`);
-                        if (searchRes.ok) {
-                            const searchData = await searchRes.json();
-                            const doc = searchData?.docs?.[0];
-                            if (doc) {
-                                const merged = pickBestMatch(title, subtitle, pages, doc.title, doc.subtitle, doc.number_of_pages_median);
-                                title = merged.title;
-                                subtitle = merged.subtitle;
-                                pages = merged.pages;
-                                if (title && pages > 0) break;
-                            }
-                        }
-                    } catch (err) {
-                        console.error('Open Library search fallback error:', err);
-                    }
-                }
-            }
-
-            const fullTitle = title && subtitle && !title.toLowerCase().includes(subtitle.toLowerCase())
-                ? `${title}: ${subtitle}`
-                : title;
-
-            if (fullTitle || pages) {
-                if (fullTitle) document.getElementById('editBookInput').value = fullTitle;
-                if (pages > 0) document.getElementById('editTotalPagesInput').value = pages;
-                await closeBarcodeScanner();
-                showToast(`Matched: ${fullTitle || 'Book'}${pages ? ` (${pages} pgs)` : ''}`);
-            } else {
-                isHandlingBarcodeScan = false;
-                statusEl.textContent = `No book found for ISBN ${isbn}. Try another or enter manually.`;
-            }
-        }
-
-        function renderPeriodBar() {
-            const bar = document.getElementById('periodBar');
-            if (!bar) return;
-            if (!state.classes.includes(state.selectedPeriod)) {
-                state.selectedPeriod = state.classes[0] || '';
-            }
-            bar.innerHTML = state.classes.map(period => {
-                const active = period === state.selectedPeriod;
-                const palette = getClassColor(period);
-                return `<button type="button" onclick="selectPeriod('${escapeHtml(period)}')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
-                            active ? palette.pillActive : 'bg-white text-slate-700 border border-slate-200/80'
-                        }"><span class="w-2 h-2 rounded-full ${active ? 'bg-white/90' : palette.dot}"></span>${escapeHtml(period)}</button>`;
-            }).join('');
-        }
-
-        function selectPeriod(period) {
-            state.selectedPeriod = period;
-            saveState();
-            renderPeriodBar();
-            renderRoster();
-        }
-
-        function getStudentStatus(student) {
-            const total = Math.max(1, Number(student.totalPages) || 1);
-            const current = Number(student.currentPage) || 0;
-            if (current >= total) return 'finished';
-            if (student.lastCheckIn === todayKey()) return 'checked_in';
-            return 'needs_checkin';
-        }
-
-        function getStudentReadingHabits(student) {
-            const logs = Array.isArray(student.logs) ? student.logs : [];
-            const positiveDeltas = logs
-                .map(l => Number(l.delta))
-                .filter(d => Number.isFinite(d) && d > 0);
-            const checkInCount = positiveDeltas.length;
-            const avgPace = checkInCount > 0
-                ? Math.round(positiveDeltas.reduce((a, b) => a + b, 0) / checkInCount)
-                : 0;
-
-            const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
-            const weeklyPages = logs.reduce((sum, l) => {
-                const delta = Number(l.delta);
-                if (!Number.isFinite(delta) || delta <= 0) return sum;
-                const ts = Date.parse(l.date);
-                if (Number.isFinite(ts) && ts < sevenDaysAgoMs) return sum;
-                return sum + delta;
-            }, 0);
-
-            const total = Math.max(1, Number(student.totalPages) || 1);
-            const current = Math.min(total, Math.max(0, Number(student.currentPage) || 0));
-            const remaining = Math.max(0, total - current);
-            const estCheckInsLeft = remaining > 0 && avgPace > 0
-                ? Math.ceil(remaining / avgPace)
-                : 0;
-
-            return { checkInCount, avgPace, weeklyPages, estCheckInsLeft };
-        }
-
-        function getEstimatedFinishText(student) {
-            const total = Math.max(1, Number(student.totalPages) || 1);
-            const current = Math.min(total, Math.max(0, Number(student.currentPage) || 0));
-            const remaining = total - current;
-            if (remaining <= 0) return 'Finished';
-
-            const logs = Array.isArray(student.logs) ? student.logs : [];
-            const positiveDeltas = logs
-                .map(l => Number(l.delta))
-                .filter(d => Number.isFinite(d) && d > 0);
-
-            if (positiveDeltas.length < 3) return 'Est. finish: need 3 check-ins';
-
-            const recentDeltas = positiveDeltas.slice(0, 3);
-            const avgPagesPerCheckIn = recentDeltas.reduce((a, b) => a + b, 0) / recentDeltas.length;
-            const checkInsLeft = Math.max(1, Math.ceil(remaining / avgPagesPerCheckIn));
-
-            const finishDate = new Date();
-            let weekdaysRemaining = checkInsLeft;
-            while (weekdaysRemaining > 0) {
-                finishDate.setDate(finishDate.getDate() + 1);
-                const day = finishDate.getDay();
-                if (day !== 0 && day !== 6) {
-                    weekdaysRemaining -= 1;
-                }
-            }
-
-            const formatted = finishDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-            return `Est. finish: ${formatted}`;
-        }
-
-        function renderRoster() {
-            renderPeriodBar();
-            const container = document.getElementById('tab-roster');
-            if (!container) return;
-
-            const listEl = document.getElementById('rosterList');
-            if (!listEl) return;
-
-            const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
-            const weeklyGoalPerStudent = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
-            const goalTotal = Math.max(1, periodStudents.length * weeklyGoalPerStudent);
-            const totalPagesRead = periodStudents.reduce((sum, s) => sum + (Number(s.currentPage) || 0), 0);
-            const goalPct = Math.min(100, Math.round((totalPagesRead / goalTotal) * 100));
-
-            const goalPctEl = document.getElementById('classGoalPct');
-            const goalBarEl = document.getElementById('classGoalBar');
-            const goalPagesEl = document.getElementById('classGoalPages');
-            const goalTargetEl = document.getElementById('classGoalTarget');
-            if (goalPctEl) goalPctEl.textContent = `${goalPct}%`;
-            if (goalBarEl) goalBarEl.style.width = `${goalPct}%`;
-            if (goalPagesEl) goalPagesEl.textContent = `${totalPagesRead} / ${goalTotal} pgs this week`;
-            if (goalTargetEl) goalTargetEl.textContent = `Goal: ${weeklyGoalPerStudent} pgs/student/wk`;
-
-            const checkedInCount = periodStudents.filter(s => getStudentStatus(s) !== 'needs_checkin').length;
-            const banner = document.getElementById('classSummaryBanner');
-            if (banner && periodStudents.length > 0 && checkedInCount === periodStudents.length) {
-                localStorage.setItem(COMPLETE_KEY, todayKey());
-                banner.classList.remove('hidden');
-            } else if (banner) {
-                banner.classList.add('hidden');
-            }
-
-            if (periodStudents.length === 0) {
-                listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-medium text-slate-500 border border-slate-100 shadow-sm">No students in this class yet.</div>`;
+            // Explicitly request camera permission so browsers/iOS prompt for access before starting scanner
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                statusEl.textContent = 'Camera requires HTTPS or a supported browser. Type the ISBN below.';
                 return;
             }
 
-            listEl.innerHTML = periodStudents.map(s => {
-                const total = Math.max(1, Number(s.totalPages) || 1);
-                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                const pct = Math.round((current / total) * 100);
-                const status = getStudentStatus(s);
-                const habits = getStudentReadingHabits(s);
-                const logs = Array.isArray(s.logs) ? s.logs : [];
-                const pagesByDate = new Map();
-                logs.forEach(l => {
-                    const delta = Number(l.delta);
-                    if (!Number.isFinite(delta) || delta <= 0) return;
-                    const dayKey = String(l.day || (l.date ? String(l.date).slice(0, 10) : '')).trim();
-                    if (!dayKey) return;
-                    pagesByDate.set(dayKey, (pagesByDate.get(dayKey) || 0) + delta);
+            try {
+                const permStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
                 });
-                const paceText = pagesByDate.size > 0
-                    ? Array.from(pagesByDate.entries())
-                        .sort((a, b) => b[0].localeCompare(a[0]))
-                        .map(([day, pgs]) => `${day}: ${pgs} pgs`)
-                        .join(' • ')
-                    : 'More logs needed';
-                const badge = status === 'finished'
-                    ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
-                    : status === 'checked_in'
-                        ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-ios-blue">Checked In</span>'
-                        : '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">Needs Check-In</span>';
+                permStream.getTracks().forEach(track => track.stop());
+            } catch (permErr) {
+                console.error('Camera permission error:', permErr);
+                statusEl.textContent = permErr && permErr.name === 'NotAllowedError'
+                    ? 'Camera permission denied. Allow camera access in browser settings or type ISBN below.'
+                    : 'Unable to access camera. Type the ISBN below.';
+                return;
+            }
 
-                return `
-                    <div onclick="openQuickLog('${escapeHtml(s.id)}')"
-                         class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2.5 cursor-pointer active:scale-[0.99] transition">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(s.name)}</h3>
-                                <p class="text-xs font-medium text-slate-500">${escapeHtml(s.book || 'No book assigned')}</p>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${getClassColor(s.period).badge}">${escapeHtml(s.period)}</span>
-                                ${badge}
-                            </div>
-                        </div>
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
-                                <span>Page ${current} / ${total} (${pct}%)</span>
-                                <span>${escapeHtml(getEstimatedFinishText(s))}</span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width:${pct}%"></div>
-                            </div>
-                        </div>
-                        <p class="text-[11px] font-medium text-slate-500">${escapeHtml(paceText)}</p>
-                    </div>
-                `;
-            }).join('');
+            await runScannerTransition(async () => {
+                // Scanner transition body
+            });
+        }
+
+        function closeBarcodeScanner() {
+            const modal = document.getElementById('scannerModal');
+            isHandlingBarcodeScan = false;
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            return runScannerTransition(async () => {
+                if (html5QrCodeScanner) {
+                    try {
+                        await html5QrCodeScanner.stop();
+                    } catch (err) {
+                        console.warn('Scanner stop warning:', err);
+                    }
+                    try {
+                        await html5QrCodeScanner.clear();
+                    } catch (err) {
+                        console.warn('Scanner clear warning:', err);
+                    }
+                    html5QrCodeScanner = null;
+                }
+            });
         }
 
         function renameClassPeriod(idx, newName) {
