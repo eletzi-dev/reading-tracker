@@ -616,6 +616,7 @@
         function getStudentReadingHabits(student) {
             const logs = Array.isArray(student?.logs) ? student.logs : [];
             const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            const cutoffDay = new Date(sevenDaysAgoMs).toISOString().slice(0, 10);
             let weeklyPages = 0;
             let positiveDeltaSum = 0;
             let positiveDeltaCount = 0;
@@ -625,13 +626,14 @@
                 if (!entry || typeof entry !== 'object') return;
                 const delta = Number(entry.delta) || 0;
                 const ts = Date.parse(entry.date);
-                if (!Number.isFinite(ts) || ts >= sevenDaysAgoMs) {
-                    if (delta > 0) weeklyPages += delta;
+                const dayKey = String(entry.day || (Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 10) : '') || '').slice(0, 10);
+                const inLast7Days = dayKey ? dayKey >= cutoffDay : (!Number.isFinite(ts) || ts >= sevenDaysAgoMs);
+                if (inLast7Days && delta > 0) {
+                    weeklyPages += delta;
                 }
                 if (delta > 0) {
                     positiveDeltaSum += delta;
                     positiveDeltaCount += 1;
-                    const dayKey = String(entry.day || (Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 10) : '') || '').slice(0, 10);
                     if (dayKey) {
                         pagesByDate.set(dayKey, (pagesByDate.get(dayKey) || 0) + delta);
                     }
@@ -712,7 +714,15 @@
             const periodStudents = state.students.filter(s => !selectedPeriod || s.period === selectedPeriod);
 
             const totalGoalPages = periodStudents.length * goal;
-            const totalWeeklyPages = periodStudents.reduce((sum, s) => sum + getStudentReadingHabits(s).weeklyPages, 0);
+            const totalWeeklyPages = periodStudents.reduce((sum, s) => {
+                const habits = getStudentReadingHabits(s);
+                if (habits.weeklyPages > 0) return sum + habits.weeklyPages;
+                const logs = Array.isArray(s.logs) ? s.logs : [];
+                if (logs.length === 0 && (Number(s.currentPage) || 0) > 0) {
+                    return sum + Math.max(0, Number(s.currentPage) || 0);
+                }
+                return sum;
+            }, 0);
             const classPct = totalGoalPages > 0 ? Math.min(100, Math.round((totalWeeklyPages / totalGoalPages) * 100)) : 0;
 
             const pctEl = document.getElementById('classGoalPct');
@@ -720,7 +730,10 @@
             const pagesEl = document.getElementById('classGoalPages');
             const targetEl = document.getElementById('classGoalTarget');
             if (pctEl) pctEl.textContent = `${classPct}%`;
-            if (barEl) barEl.style.width = `${classPct}%`;
+            if (barEl) {
+                barEl.style.width = `${classPct}%`;
+                barEl.style.minWidth = classPct > 0 ? '8px' : '0px';
+            }
             if (pagesEl) pagesEl.textContent = `${totalWeeklyPages} / ${totalGoalPages} pgs this week`;
             if (targetEl) targetEl.textContent = `Goal: ${goal} pgs/student/wk`;
 
