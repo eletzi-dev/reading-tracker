@@ -769,9 +769,12 @@
                     ? 'finished'
                     : (s.lastCheckIn === today ? 'checked_in' : 'needs_check_in');
 
-                const dateEntries = Array.from(habits.pagesByDate.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+                const dateEntries = Array.from(habits.pagesByDate.entries());
+                const avgPerDay = dateEntries.length
+                    ? Math.round(dateEntries.reduce((sum, [, pgs]) => sum + pgs, 0) / dateEntries.length)
+                    : 0;
                 const paceText = dateEntries.length
-                    ? dateEntries.slice(0, 3).map(([day, pgs]) => `${day}: ${pgs} pgs`).join(' • ')
+                    ? `${avgPerDay} average pages per day.`
                     : 'More logs needed';
 
                 const badge = status === 'finished'
