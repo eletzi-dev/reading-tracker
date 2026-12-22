@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
     <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' d='M90 54v80m0-80c-12-10-28-14-44-14v80c16 0 32 4 44 14m0-80c12-10 28-14 44-14v80c16 0 32 4 44 14'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c-16 0-32 4-44 14'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -64,8 +64,8 @@
                 <p class="text-[11px] font-medium text-slate-500">Independent Reading Conferences</p>
             </div>
             <div class="w-9 h-9 rounded-xl bg-ios-blue flex items-center justify-center text-white shadow-sm shrink-0" aria-label="Reading Tracker Logo">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 6.5v12.5M12 6.5C9.8 4.8 7.2 4 4.5 4v12.5c2.7 0 5.3.8 7.5 2.5M12 6.5c2.2-1.7 4.8-2.5 7.5-2.5v12.5c-2.7 0-5.3.8-7.5 2.5"/>
                 </svg>
             </div>
         </div>
@@ -496,23 +496,23 @@
                 ctx.fillStyle = '#007AFF';
                 ctx.fillRect(0, 0, 180, 180);
 
-                // White open book icon
+                // White open book icon matching home screen icon
                 ctx.strokeStyle = '#FFFFFF';
-                ctx.lineWidth = 10;
+                ctx.lineWidth = 11;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
 
                 ctx.beginPath();
                 ctx.moveTo(90, 54);
-                ctx.lineTo(90, 134);
+                ctx.lineTo(90, 130);
                 ctx.moveTo(90, 54);
                 ctx.bezierCurveTo(78, 44, 62, 40, 46, 40);
-                ctx.lineTo(46, 120);
-                ctx.bezierCurveTo(62, 120, 78, 124, 90, 134);
+                ctx.lineTo(46, 116);
+                ctx.bezierCurveTo(62, 116, 78, 120, 90, 130);
                 ctx.moveTo(90, 54);
                 ctx.bezierCurveTo(102, 44, 118, 40, 134, 40);
-                ctx.lineTo(134, 120);
-                ctx.bezierCurveTo(118, 120, 102, 124, 90, 134);
+                ctx.lineTo(134, 116);
+                ctx.bezierCurveTo(118, 116, 102, 120, 90, 130);
                 ctx.stroke();
 
                 const pngUrl = canvas.toDataURL('image/png');
