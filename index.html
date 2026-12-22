@@ -934,8 +934,128 @@
             }
 
             await runScannerTransition(async () => {
-                // Scanner transition body
+                await closeBarcodeScanner();
+                const readerEl = document.getElementById('scannerReader');
+                if (readerEl) readerEl.innerHTML = '';
+
+                const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
+                    ? [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.CODE_128
+                    ]
+                    : undefined;
+
+                html5QrCodeScanner = formats
+                    ? new Html5Qrcode('scannerReader', { formatsToSupport: formats, verbose: false })
+                    : new Html5Qrcode('scannerReader');
+
+                const onScanSuccess = (decodedText) => {
+                    if (isHandlingBarcodeScan) return;
+                    const candidates = getIsbnCandidates(decodedText);
+                    const validIsbn = candidates.find(isValidIsbn) || candidates[0] || '';
+                    if (!validIsbn) return;
+                    isHandlingBarcodeScan = true;
+                    statusEl.textContent = `Found ISBN ${validIsbn}. Looking up book...`;
+                    lookupBookByIsbn(validIsbn);
+                };
+
+                const onScanFailure = () => {};
+
+                const cameraConfig = {
+                    fps: 10,
+                    qrbox: { width: 260, height: 120 },
+                    aspectRatio: 1.777
+                };
+
+                try {
+                    await html5QrCodeScanner.start(
+                        { facingMode: 'environment' },
+                        cameraConfig,
+                        onScanSuccess,
+                        onScanFailure
+                    );
+                    statusEl.textContent = 'Align barcode inside the frame...';
+                } catch (backCamErr) {
+                    console.warn('Back camera fallback:', backCamErr);
+                    await html5QrCodeScanner.start(
+                        { facingMode: 'user' },
+                        cameraConfig,
+                        onScanSuccess,
+                        onScanFailure
+                    );
+                    statusEl.textContent = 'Using front camera. Align barcode inside the frame...';
+                }
             });
+        }
+
+        async function lookupBookByIsbn(rawIsbn) {
+            const statusEl = document.getElementById('scannerStatus');
+            const candidates = getIsbnCandidates(rawIsbn);
+            if (!candidates.length) {
+                isHandlingBarcodeScan = false;
+                if (statusEl) statusEl.textContent = 'Enter a valid 10- or 13-digit ISBN.';
+                return;
+            }
+
+            for (const isbn of candidates) {
+                try {
+                    const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&format=json&jscmd=data`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const book = data[`ISBN:${isbn}`];
+                        if (book && book.title) {
+                            applyScannedBook(book.title, book.number_of_pages, isbn);
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('OpenLibrary lookup warning:', err);
+                }
+
+                try {
+                    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const info = data?.items?.[0]?.volumeInfo;
+                        if (info && info.title) {
+                            applyScannedBook(info.title, info.pageCount, isbn);
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Google Books lookup warning:', err);
+                }
+            }
+
+            isHandlingBarcodeScan = false;
+            if (statusEl) statusEl.textContent = `No book found for ISBN ${candidates[0]}. Try another or type title.`;
+        }
+
+        function applyScannedBook(title, pageCount, isbn) {
+            const bookInput = document.getElementById('editBookInput');
+            const totalInput = document.getElementById('editTotalPagesInput');
+            if (bookInput) bookInput.value = String(title).trim();
+            if (totalInput && Number(pageCount) > 0) {
+                totalInput.value = String(Number(pageCount));
+            }
+            showToast(`Matched ISBN ${isbn}`);
+            closeBarcodeScanner();
+        }
+
+        function lookupManualIsbn() {
+            const input = document.getElementById('manualIsbnInput');
+            const raw = (input?.value || '').trim();
+            if (!raw) {
+                showToast('Enter an ISBN first');
+                return;
+            }
+            isHandlingBarcodeScan = true;
+            const statusEl = document.getElementById('scannerStatus');
+            if (statusEl) statusEl.textContent = 'Looking up ISBN...';
+            lookupBookByIsbn(raw);
         }
 
         function closeBarcodeScanner() {
