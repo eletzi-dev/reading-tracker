@@ -337,6 +337,8 @@
             <div>
                 <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Current Page</label>
                 <input id="quickPageInput" type="number" min="0"
+                       onfocus="clearGreyedQuickPageInput(this)"
+                       onpointerdown="clearGreyedQuickPageInput(this)"
                        oninput="this.classList.remove('text-slate-400'); this.classList.add('text-slate-900');"
                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-center text-lg font-extrabold text-slate-400 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
                 <div class="grid grid-cols-3 gap-2 mt-2">
@@ -494,6 +496,18 @@
             return `${y}-${m}-${day}`;
         }
 
+        function currentResetDayIso() {
+            const now = new Date();
+            const reset = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0, 0, 0);
+            if (now < reset) {
+                reset.setDate(reset.getDate() - 1);
+            }
+            const y = reset.getFullYear();
+            const m = String(reset.getMonth() + 1).padStart(2, '0');
+            const day = String(reset.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
         function createDefaultState() {
             const today = todayIso();
             return {
@@ -518,6 +532,7 @@
         let state = loadState();
         let activePeriod = state.classes[0] || 'Period 4';
         let activeStudentKey = null;
+        let quickPageIsGreyed = false;
         let editingStudentId = null;
         let draggedClassIndex = null;
         let expandedPaceKey = null;
@@ -595,30 +610,21 @@
             }
         }
 
-        function setBackupStatus(message, isError = false) {
-            const el = document.getElementById('backupStatusText');
-            if (!el) return;
-            el.textContent = message;
-            el.className = `text-[11px] font-medium ${isError ? 'text-ios-red' : 'text-slate-500'}`;
-            el.classList.remove('hidden');
-        }
-
-        function exportBackupJson() {
-            try {
-                const payload = JSON.stringify({ exportedAt: new Date().toISOString(), version: 1, state }, null, 2);
-                const blob = new Blob([payload], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `reading-tracker-backup-${todayIso()}.json`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-                setBackupStatus(`Backup saved for ${todayIso()}.`);
-            } catch (err) {
-                console.error('Export backup failed:', err);
-                setBackupStatus('Unable to export backup file.', true);
+        function applyDailyNineAmReset() {
+            const resetDay = currentResetDayIso();
+            let changed = false;
+            (state.students || []).forEach(s => {
+                if (s.lastCheckIn && s.lastCheckIn !== resetDay) {
+                    s.lastCheckIn = null;
+                    changed = true;
+                }
+                if (s.absentDate && s.absentDate !== resetDay) {
+                    s.absentDate = null;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                saveState();
             }
         }
         function openActionConfirmModal({ title, message, extraHtml = '', buttons = [] }) {
@@ -954,10 +960,20 @@
             pageInput.value = s.currentPage || 0;
             pageInput.classList.remove('text-slate-900');
             pageInput.classList.add('text-slate-400');
+            quickPageIsGreyed = true;
             document.getElementById('quickNoteInput').value = '';
             const modal = document.getElementById('quickLogModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+        }
+
+        function clearGreyedQuickPageInput(el) {
+            const input = el || document.getElementById('quickPageInput');
+            if (!input || !quickPageIsGreyed) return;
+            input.value = '';
+            input.classList.remove('text-slate-400');
+            input.classList.add('text-slate-900');
+            quickPageIsGreyed = false;
         }
 
         function closeQuickLog() {
@@ -965,17 +981,34 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             activeStudentKey = null;
+            quickPageIsGreyed = false;
         }
 
         function appendQuickPageDigit(d) {
             const el = document.getElementById('quickPageInput');
+            if (quickPageIsGreyed) {
+                el.value = '';
+                quickPageIsGreyed = false;
+            }
             el.classList.remove('text-slate-400');
             el.classList.add('text-slate-900');
             el.value = (el.value === '0' ? '' : el.value) + d;
         }
 
-        function clearQuickPageInput() { document.getElementById('quickPageInput').value = '0'; }
-        function backspaceQuickPageInput() { const el = document.getElementById('quickPageInput'); el.value = el.value.slice(0, -1) || '0'; }
+        function clearQuickPageInput() {
+            quickPageIsGreyed = false;
+            const el = document.getElementById('quickPageInput');
+            el.classList.remove('text-slate-400');
+            el.classList.add('text-slate-900');
+            el.value = '0';
+        }
+        function backspaceQuickPageInput() {
+            quickPageIsGreyed = false;
+            const el = document.getElementById('quickPageInput');
+            el.classList.remove('text-slate-400');
+            el.classList.add('text-slate-900');
+            el.value = el.value.slice(0, -1) || '0';
+        }
         function applyConferenceQuickNote(note) { const el = document.getElementById('quickNoteInput'); el.value = el.value ? `${el.value}; ${note}` : note; }
 
         function markQuickLogFinished() {
@@ -985,6 +1018,7 @@
             el.value = s.totalPages || 250;
             el.classList.remove('text-slate-400');
             el.classList.add('text-slate-900');
+            quickPageIsGreyed = false;
             applyConferenceQuickNote('Finished Book');
         }
 
@@ -1614,6 +1648,7 @@
         }
 
         function renderAll() {
+            applyDailyNineAmReset();
             renderRoster();
             renderAlerts();
             renderInsights();
