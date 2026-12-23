@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
     <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c-16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0-32 4-44 14'/%3E%3C/svg%3E">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -41,16 +41,11 @@
             font-family: 'Inter', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-        .sheet-open {
-            opacity: 1;
-            transform: translateY(0);
+        .tab-btn {
+            color: #8E8E93;
         }
-        .sheet-closed {
-            opacity: 0;
-            transform: translateY(100%);
-        }
-        .sheet-transition {
-            transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        .tab-btn.active {
+            color: #007AFF;
         }
     </style>
 </head>
@@ -76,7 +71,6 @@
 
         <!-- ROSTER TAB -->
         <section id="tab-roster" class="space-y-4">
-            <!-- Class Weekly Goal Progress -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Class Weekly Goal Progress</span>
@@ -91,16 +85,13 @@
                 </div>
             </div>
 
-            <!-- Period Selector Pills (Dynamic, Ordered) -->
             <div id="periodBar" class="flex flex-wrap gap-2"></div>
 
-            <!-- Class Complete Banner -->
             <div id="classSummaryBanner" class="hidden bg-green-50 border border-green-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
                 <div class="text-xs font-bold text-green-800">All done! You've finished this class</div>
                 <button type="button" onclick="document.getElementById('classSummaryBanner').classList.add('hidden')" class="text-xs font-bold text-green-700 px-2 py-1 rounded-lg bg-green-100">Dismiss</button>
             </div>
 
-            <!-- Student Roster List -->
             <div id="rosterList" class="space-y-3"></div>
         </section>
 
@@ -115,16 +106,14 @@
 
         <!-- INSIGHTS TAB -->
         <section id="tab-insights" class="hidden space-y-4">
-            <!-- Top 3 Readers of the Week -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Top Readers of the Week</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Top 3 students with at least 2 check-ins in the last 7 days.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Top 5 students with at least 2 check-ins in the last 7 days.</p>
                 </div>
                 <div id="insightsTopReadersList" class="space-y-2"></div>
             </div>
 
-            <!-- 1. Class Velocity & Goal Comparison -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Class Velocity &amp; Goal Comparison</h2>
@@ -133,16 +122,14 @@
                 <div id="insightsVelocityList" class="space-y-3"></div>
             </div>
 
-            <!-- 3. Reading Pace Distribution -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Reading Pace Distribution</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Students grouped by average pages per log and finish momentum.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Tap a ring or card to expand student names.</p>
                 </div>
                 <div id="insightsPaceList" class="space-y-3"></div>
             </div>
 
-            <!-- 5. Books in Rotation -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Books in Rotation</h2>
@@ -154,11 +141,10 @@
 
         <!-- SETTINGS TAB -->
         <section id="tab-settings" class="hidden space-y-4">
-            <!-- Manage Classes -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Manage Classes</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Drag to reorder or add/remove periods.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Drag or use arrows to reorder, or add/remove periods.</p>
                 </div>
                 <div id="classesManagerList" class="space-y-2"></div>
                 <div class="flex gap-2 pt-1">
@@ -171,7 +157,6 @@
                 </div>
             </div>
 
-            <!-- Google Sheet Sync -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -188,7 +173,6 @@
                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
             </div>
 
-            <!-- Goal & Alert Thresholds -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Goals &amp; Alerts</h2>
@@ -216,7 +200,6 @@
                 </div>
             </div>
 
-            <!-- Bulk Add Students -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Bulk Add Students</h2>
@@ -228,6 +211,7 @@
                             class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"></select>
                 </div>
                 <textarea id="bulkNamesInput" rows="4" placeholder="Alex Rivera&#10;Jordan Kim&#10;Maya Patel"
+                          autocorrect="off" autocapitalize="words" spellcheck="false"
                           class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40"></textarea>
                 <button type="button" onclick="bulkAddStudents()"
                         class="w-full py-2.5 bg-ios-green text-white text-xs font-bold rounded-xl shadow-sm active:scale-[0.99] transition">
@@ -235,7 +219,6 @@
                 </button>
             </div>
 
-            <!-- Backup & Restore -->
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Backup &amp; Restore</h2>
@@ -249,6 +232,7 @@
                     Restore Data from This Phone
                     <input id="restoreFileInput" type="file" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)">
                 </label>
+                <p id="backupStatusText" class="text-[11px] font-medium text-slate-500 hidden"></p>
             </div>
         </section>
     </main>
@@ -325,43 +309,19 @@
             </div>
             <div class="space-y-2">
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="applyConferenceQuickNote('Distracted')"
-                            class="px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-full active:scale-95 transition">
-                        Distracted
-                    </button>
-                    <button type="button" onclick="applyConferenceQuickNote('Forgot book')"
-                            class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-full active:scale-95 transition">
-                        Forgot book
-                    </button>
-                    <button type="button" onclick="applyConferenceQuickNote('Bathroom')"
-                            class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold rounded-full active:scale-95 transition">
-                        Bathroom
-                    </button>
-                    <button type="button" onclick="applyConferenceQuickNote('Excellent!')"
-                            class="px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-bold rounded-full active:scale-95 transition">
-                        Excellent!
-                    </button>
-                    <button type="button" onclick="markQuickLogFinished()"
-                            class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-full active:scale-95 transition">
-                        Finished Book
-                    </button>
+                    <button type="button" onclick="applyConferenceQuickNote('Distracted')" class="px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-full active:scale-95 transition">Distracted</button>
+                    <button type="button" onclick="applyConferenceQuickNote('Forgot book')" class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-full active:scale-95 transition">Forgot book</button>
+                    <button type="button" onclick="applyConferenceQuickNote('Bathroom')" class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold rounded-full active:scale-95 transition">Bathroom</button>
+                    <button type="button" onclick="applyConferenceQuickNote('Excellent!')" class="px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-bold rounded-full active:scale-95 transition">Excellent!</button>
+                    <button type="button" onclick="markQuickLogFinished()" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-full active:scale-95 transition">Finished Book</button>
                 </div>
                 <input id="quickNoteInput" type="text" placeholder="Optional conference note..."
                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
             </div>
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="saveQuickLog()"
-                        class="w-full py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
-                    Save Check-In
-                </button>
-                <button type="button" onclick="absentAndNextQuickLog()"
-                        class="w-full py-3 bg-slate-200 text-slate-800 text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
-                    Absent &amp; Next
-                </button>
-                <button type="button" onclick="saveAndNextQuickLog()"
-                        class="col-span-2 w-full py-3 bg-ios-green text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
-                    Save &amp; Next
-                </button>
+                <button type="button" onclick="saveQuickLog()" class="w-full py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">Save Check-In</button>
+                <button type="button" onclick="absentAndNextQuickLog()" class="w-full py-3 bg-slate-200 text-slate-800 text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">Absent &amp; Next</button>
+                <button type="button" onclick="saveAndNextQuickLog()" class="col-span-2 w-full py-3 bg-ios-green text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">Save &amp; Next</button>
             </div>
         </div>
     </div>
@@ -394,53 +354,41 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Student Name</label>
                 <input id="editNameInput" type="text" placeholder="Full Name"
+                       autocorrect="off" autocapitalize="words" spellcheck="false"
+                       oninput="capitalizeWordsInput(this)"
                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Period / Class</label>
-                <select id="editPeriodSelect"
-                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></select>
+                <select id="editPeriodSelect" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></select>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
                     <label class="block text-xs font-semibold text-slate-600">Book Title</label>
-                    <button type="button" onclick="openBarcodeScanner()"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 bg-ios-blue/10 text-ios-blue text-[11px] font-bold rounded-full active:scale-95 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 7v10m4-10v10m4-10v10"/>
-                        </svg>
+                    <button type="button" onclick="openBarcodeScanner()" class="inline-flex items-center gap-1 px-2.5 py-1 bg-ios-blue/10 text-ios-blue text-[11px] font-bold rounded-full active:scale-95 transition">
                         Scan ISBN
                     </button>
                 </div>
-                <input id="editBookInput" type="text" placeholder="Book Title"
-                       class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                <input id="editBookInput" type="text" placeholder="Book Title" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Current Page</label>
-                    <input id="editCurrentPageInput" type="number" min="0" value="0"
-                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                    <input id="editCurrentPageInput" type="number" min="0" value="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Total Pages</label>
-                    <input id="editTotalPagesInput" type="number" min="1" value="250"
-                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                    <input id="editTotalPagesInput" type="number" min="1" value="250" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
                 </div>
             </div>
             <div class="flex items-center gap-2.5 pt-1">
-                <button id="deleteStudentBtn" type="button" onclick="deleteEditingStudent()"
-                        class="hidden px-4 py-3 bg-ios-red/10 text-ios-red text-sm font-bold rounded-2xl">
-                    Delete
-                </button>
-                <button type="button" onclick="saveStudentFromModal()"
-                        class="flex-1 py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">
-                    Save Student
-                </button>
+                <button id="deleteStudentBtn" type="button" onclick="deleteEditingStudent()" class="hidden px-4 py-3 bg-ios-red/10 text-ios-red text-sm font-bold rounded-2xl">Delete</button>
+                <button type="button" onclick="saveStudentFromModal()" class="flex-1 py-3 bg-ios-blue text-white text-sm font-extrabold rounded-2xl active:scale-[0.98] transition">Save Student</button>
             </div>
         </div>
     </div>
 
-    <!-- BARCODE SCANNER MODAL -->
+    <!-- BARCODE SCANNER MODAL (Single overlaid container) -->
     <div id="scannerModal" onclick="if(event.target===this) closeBarcodeScanner()"
          class="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="w-full max-w-sm bg-white rounded-3xl p-4 shadow-2xl space-y-3">
@@ -449,122 +397,138 @@
                     <h3 class="text-sm font-extrabold text-slate-900">Scan Book Barcode</h3>
                     <p class="text-[11px] text-slate-500">Point camera at the ISBN barcode on the back cover</p>
                 </div>
-                <button type="button" onclick="closeBarcodeScanner()"
-                        class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">
-                    Close
-                </button>
+                <button type="button" onclick="closeBarcodeScanner()" class="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Close</button>
             </div>
-            <div id="scannerReader" class="w-full rounded-2xl overflow-hidden bg-slate-900 min-h-[220px]"></div>
             <div id="scannerReader" class="relative w-full rounded-2xl overflow-hidden bg-slate-900 min-h-[220px]">
+                <video id="scannerVideo" autoplay playsinline muted class="w-full h-[220px] object-cover"></video>
                 <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4" aria-hidden="true">
                     <svg class="w-full max-w-[260px] h-[132px] text-white/90 drop-shadow" viewBox="0 0 260 132" fill="none">
                         <path d="M26 4H10a6 6 0 0 0-6 6v16M234 4h16a6 6 0 0 1 6 6v16M4 106v16a6 6 0 0 0 6 6h16M256 106v16a6 6 0 0 1-6 6h-16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <line x1="20" y1="66" x2="240" y2="66" stroke="#34C759" stroke-width="2" stroke-dasharray="6 6" opacity="0.85"/>
+                        <line x1="20" y1="66" x2="240" y2="66" stroke="#34C759" stroke-width="2.5" stroke-dasharray="6 4"/>
                     </svg>
                 </div>
             </div>
-            <p id="scannerStatus" class="text-xs font-semibold text-slate-500 text-center">Starting camera...</p>
-            <div class="pt-1 border-t border-slate-100 flex gap-2">
-                <input id="manualIsbnInput" type="text" inputmode="numeric" placeholder="Or type ISBN manually"
-                       class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ios-blue/40">
-                <button type="button" onclick="lookupManualIsbn()"
-                        class="px-3.5 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl active:scale-95 transition">
-                    Lookup
-                </button>
-            </div>
+            <p id="scannerStatus" class="text-xs text-slate-500 text-center">Starting camera...</p>
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
-
     <script>
+        // =====================================================================
+        // STORAGE, DEFAULTS & STATE
+        // =====================================================================
         const STORAGE_KEY = 'reading_tracker_state_v1';
-        const COMPLETE_KEY = 'reading_tracker_class_complete_date_v1';
-        const DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbw_Bcp5WENUPStZ9rkSdSwOQ52mWaULdgMOtjC0Eu7coi5Xz5sq15Kvj1Xn7KA5zr2-/exec';
+        const DEFAULT_CLASSES = ['Period 4', 'Period 5', 'Period 6', 'Period 9'];
+        const CLASS_PALETTES = [
+            { bar: 'bg-ios-blue', badge: 'bg-blue-50 text-ios-blue border-blue-200', dot: 'bg-ios-blue' },
+            { bar: 'bg-ios-green', badge: 'bg-green-50 text-green-700 border-green-200', dot: 'bg-ios-green' },
+            { bar: 'bg-ios-orange', badge: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-ios-orange' },
+            { bar: 'bg-purple-500', badge: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-purple-500' },
+            { bar: 'bg-pink-500', badge: 'bg-pink-50 text-pink-700 border-pink-200', dot: 'bg-pink-500' },
+            { bar: 'bg-teal-500', badge: 'bg-teal-50 text-teal-700 border-teal-200', dot: 'bg-teal-500' }
+        ];
 
-        function todayKey() {
+        function todayIso() {
             const d = new Date();
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            return `${y}-${m}-${day}`;
         }
 
-        // Generate a 180x180 PNG apple-touch-icon so iOS Safari accepts it for Add to Home Screen
-        (function initAppleTouchIcon() {
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = 180;
-                canvas.height = 180;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) return;
+        function createDefaultState() {
+            const today = todayIso();
+            return {
+                classes: [...DEFAULT_CLASSES],
+                settings: {
+                    syncEnabled: false,
+                    webhookUrl: '',
+                    weeklyGoalPages: 50,
+                    minPagesAlert: 0,
+                    staleCheckInDays: 3
+                },
+                students: [
+                    {
+                        id: 'stu_sample_1',
+                        name: 'Maya Lin',
+                        period: 'Period 4',
+                        book: 'The Outsiders',
+                        isbn: '',
+                        currentPage: 142,
+                        totalPages: 180,
+                        lastCheckIn: today,
+                        absentDate: null,
+                        logs: [{ id: 'log_1', date: today, page: 142, delta: 24, note: 'Excellent!', absent: false }]
+                    },
+                    {
+                        id: 'stu_sample_2',
+                        name: 'Liam O\'Connor',
+                        period: 'Period 4',
+                        book: 'Long Way Down',
+                        isbn: '',
+                        currentPage: 265,
+                        totalPages: 306,
+                        lastCheckIn: today,
+                        absentDate: null,
+                        logs: [{ id: 'log_2', date: today, page: 265, delta: 35, note: '', absent: false }]
+                    },
+                    {
+                        id: 'stu_sample_3',
+                        name: 'Sofia Patel',
+                        period: 'Period 5',
+                        book: 'Percy Jackson',
+                        isbn: '',
+                        currentPage: 330,
+                        totalPages: 377,
+                        lastCheckIn: today,
+                        absentDate: null,
+                        logs: [{ id: 'log_3', date: today, page: 330, delta: 28, note: '', absent: false }]
+                    },
+                    {
+                        id: 'stu_sample_4',
+                        name: 'Noah Brooks',
+                        period: 'Period 6',
+                        book: 'Monster',
+                        isbn: '',
+                        currentPage: 90,
+                        totalPages: 281,
+                        lastCheckIn: null,
+                        absentDate: null,
+                        logs: []
+                    },
+                    {
+                        id: 'stu_sample_5',
+                        name: 'Elena Gomez',
+                        period: 'Period 9',
+                        book: 'Booked',
+                        isbn: '',
+                        currentPage: 180,
+                        totalPages: 320,
+                        lastCheckIn: today,
+                        absentDate: null,
+                        logs: [{ id: 'log_5', date: today, page: 180, delta: 20, note: '', absent: false }]
+                    }
+                ]
+            };
+        }
 
-                // Blue rounded background
-                ctx.fillStyle = '#007AFF';
-                ctx.fillRect(0, 0, 180, 180);
-
-                // White open book icon matching home screen icon
-                ctx.strokeStyle = '#FFFFFF';
-                ctx.lineWidth = 11;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-
-                ctx.beginPath();
-                ctx.moveTo(90, 54);
-                ctx.lineTo(90, 130);
-                ctx.moveTo(90, 54);
-                ctx.bezierCurveTo(78, 44, 62, 40, 46, 40);
-                ctx.lineTo(46, 116);
-                ctx.bezierCurveTo(62, 116, 78, 120, 90, 130);
-                ctx.moveTo(90, 54);
-                ctx.bezierCurveTo(102, 44, 118, 40, 134, 40);
-                ctx.lineTo(134, 116);
-                ctx.bezierCurveTo(118, 116, 102, 120, 90, 130);
-                ctx.stroke();
-
-                const pngUrl = canvas.toDataURL('image/png');
-                const link = document.getElementById('appleTouchIconLink');
-                if (link && pngUrl) {
-                    link.href = pngUrl;
-                }
-            } catch (err) {
-                console.error('Apple touch icon generation error:', err);
-            }
-        })();
-
-        const defaultState = {
-            classes: ['Period 4', 'Period 5', 'Period 6', 'Period 9'],
-            selectedPeriod: 'Period 4',
-            settings: {
-                syncEnabled: false,
-                sheetWebhookUrl: DEFAULT_WEBHOOK,
-                weeklyGoalPages: 50,
-                minPagesAlert: 0,
-                staleCheckInDays: 3
-            },
-            students: [
-                { id: 's1', name: 'Maya Lin', period: 'Period 4', book: 'The Outsiders', currentPage: 112, totalPages: 180, lastCheckIn: todayKey(), logs: [] },
-                { id: 's2', name: "Liam O'Connor", period: 'Period 5', book: 'Long Way Down', currentPage: 265, totalPages: 310, lastCheckIn: '', logs: [] },
-                { id: 's3', name: 'Sofia Patel', period: 'Period 6', book: 'Fahrenheit 451', currentPage: 158, totalPages: 158, lastCheckIn: todayKey(), logs: [] },
-                { id: 's4', name: 'Noah Brooks', period: 'Period 9', book: 'Percy Jackson', currentPage: 45, totalPages: 377, lastCheckIn: '', logs: [] },
-                { id: 's5', name: 'Chloe Rivera', period: 'Period 4', book: 'No book assigned', currentPage: 0, totalPages: 250, lastCheckIn: '', logs: [] }
-            ]
-        };
+        let state = loadState();
+        let activePeriod = state.classes[0] || 'Period 4';
+        let activeStudentKey = null;
+        let editingStudentId = null;
+        let draggedClassIndex = null;
+        let expandedPaceKey = null;
+        let scannerStream = null;
+        let scannerTimer = null;
 
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                if (!raw) return createDefaultState();
                 const parsed = JSON.parse(raw);
-                const classes = Array.isArray(parsed.classes) && parsed.classes.length ? parsed.classes : defaultState.classes.slice();
-                const selectedPeriod = classes.includes(parsed.selectedPeriod) ? parsed.selectedPeriod : classes[0];
-                const settings = Object.assign({}, defaultState.settings, parsed.settings || {});
-                const students = Array.isArray(parsed.students) ? parsed.students : JSON.parse(JSON.stringify(defaultState.students));
-                return { classes, selectedPeriod, settings, students };
+                return normalizeBackupState(parsed);
             } catch (err) {
                 console.error('Failed to load state:', err);
-                return JSON.parse(JSON.stringify(defaultState));
+                return createDefaultState();
             }
         }
 
@@ -576,1428 +540,974 @@
             }
         }
 
-        function showToast(message) {
-            const el = document.getElementById('toast');
-            if (!el) return;
-            el.textContent = message;
-            el.classList.remove('opacity-0');
-            el.classList.add('opacity-100');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                el.classList.remove('opacity-100');
-                el.classList.add('opacity-0');
-            }, 2200);
+        function normalizeBackupState(raw) {
+            const base = createDefaultState();
+            const src = (raw && typeof raw === 'object')
+                ? (raw.state && typeof raw.state === 'object' ? raw.state : (raw.data && typeof raw.data === 'object' ? raw.data : raw))
+                : {};
+
+            const classes = Array.isArray(src.classes) && src.classes.length
+                ? src.classes.map(c => String(c).trim()).filter(Boolean)
+                : [...base.classes];
+
+            const settings = {
+                syncEnabled: Boolean(src.settings?.syncEnabled),
+                webhookUrl: String(src.settings?.webhookUrl || ''),
+                weeklyGoalPages: Math.max(1, Number(src.settings?.weeklyGoalPages) || 50),
+                minPagesAlert: Math.max(0, Number(src.settings?.minPagesAlert) || 0),
+                staleCheckInDays: Math.max(0, Number(src.settings?.staleCheckInDays ?? 3))
+            };
+
+            const students = Array.isArray(src.students)
+                ? src.students.map((s, idx) => ({
+                    id: String(s.id || `stu_${Date.now()}_${idx}`),
+                    name: capitalizeWords(String(s.name || 'Unnamed')),
+                    period: String(s.period || classes[0] || 'Period 4'),
+                    book: String(s.book || ''),
+                    isbn: String(s.isbn || ''),
+                    currentPage: Math.max(0, Number(s.currentPage) || 0),
+                    totalPages: Math.max(1, Number(s.totalPages) || 250),
+                    lastCheckIn: s.lastCheckIn || null,
+                    absentDate: s.absentDate || null,
+                    logs: Array.isArray(s.logs) ? s.logs : []
+                }))
+                : [];
+
+            return { classes, settings, students };
         }
 
-        function escapeHtml(value) {
-            return String(value ?? '')
+        // =====================================================================
+        // HELPERS
+        // =====================================================================
+        function daysSince(isoDate) {
+            if (!isoDate) return Infinity;
+            const parsed = new Date(isoDate);
+            if (Number.isNaN(parsed.getTime())) return Infinity;
+            const now = new Date();
+            const diffMs = now.setHours(0, 0, 0, 0) - new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
+            return Math.max(0, Math.floor(diffMs / 86400000));
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/"/g, '&quot;');
         }
 
-        const CLASS_PALETTE = [
-            { hex: '#007AFF', pillActive: 'bg-[#007AFF] text-white shadow-sm', badge: 'bg-blue-50 text-[#007AFF] border-blue-200', dot: 'bg-[#007AFF]' },
-            { hex: '#34C759', pillActive: 'bg-[#34C759] text-white shadow-sm', badge: 'bg-green-50 text-green-700 border-green-200', dot: 'bg-[#34C759]' },
-            { hex: '#FF9500', pillActive: 'bg-[#FF9500] text-white shadow-sm', badge: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-[#FF9500]' },
-            { hex: '#AF52DE', pillActive: 'bg-[#AF52DE] text-white shadow-sm', badge: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-[#AF52DE]' },
-            { hex: '#FF2D55', pillActive: 'bg-[#FF2D55] text-white shadow-sm', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-[#FF2D55]' },
-            { hex: '#5AC8FA', pillActive: 'bg-[#5AC8FA] text-slate-900 shadow-sm', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-[#5AC8FA]' }
-        ];
+        function capitalizeWords(str) {
+            return String(str || '').replace(/(^|\s+)([a-zA-Z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+        }
+
+        function capitalizeWordsInput(el) {
+            const start = el.selectionStart;
+            const end = el.selectionEnd;
+            const next = capitalizeWords(el.value);
+            if (next !== el.value) {
+                el.value = next;
+                if (typeof start === 'number' && typeof end === 'number') {
+                    el.setSelectionRange(start, end);
+                }
+            }
+        }
 
         function getClassColor(period) {
             const idx = Math.max(0, state.classes.indexOf(period));
-            return CLASS_PALETTE[idx % CLASS_PALETTE.length];
+            return CLASS_PALETTES[idx % CLASS_PALETTES.length];
         }
 
-        let state = loadState();
-        let activeStudentKey = null;
-        let editingStudentKey = null;
-        let draggedClassIndex = null;
-        let html5QrCodeScanner = null;
-        let html5QrCodeLoadingPromise = null;
-        let scannerTransitionPromise = null;
-        let isHandlingBarcodeScan = false;
-        let scannerMediaStream = null;
-        let scannerFrameRequest = null;
-        let scannerStopRequested = false;
-        let scannerSessionId = 0;
+        function getStudentById(id) {
+            return state.students.find(s => s.id === id) || null;
+        }
 
-        function getStudentReadingHabits(student) {
-            const logs = Array.isArray(student?.logs) ? student.logs : [];
-            const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
-            const cutoffDay = new Date(sevenDaysAgoMs).toISOString().slice(0, 10);
-            let weeklyPages = 0;
-            let positiveDeltaSum = 0;
-            let positiveDeltaCount = 0;
-            const pagesByDate = new Map();
-
-            logs.forEach(entry => {
-                if (!entry || typeof entry !== 'object') return;
-                const delta = Number(entry.delta) || 0;
-                const ts = Date.parse(entry.date);
-                const dayKey = String(entry.day || (Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 10) : '') || '').slice(0, 10);
-                const inLast7Days = dayKey ? dayKey >= cutoffDay : (!Number.isFinite(ts) || ts >= sevenDaysAgoMs);
-                if (inLast7Days && delta > 0) {
-                    weeklyPages += delta;
-                }
-                if (delta > 0) {
-                    positiveDeltaSum += delta;
-                    positiveDeltaCount += 1;
-                    if (dayKey) {
-                        pagesByDate.set(dayKey, (pagesByDate.get(dayKey) || 0) + delta);
-                    }
-                }
+        // =====================================================================
+        // NAVIGATION
+        // =====================================================================
+        function switchTab(tabName) {
+            ['roster', 'alerts', 'insights', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+                document.getElementById(`tabBtn-${t}`).classList.toggle('active', t === tabName);
             });
-
-            const avgPace = positiveDeltaCount > 0 ? positiveDeltaSum / positiveDeltaCount : 0;
-            return {
-                checkInCount: logs.length,
-                weeklyPages,
-                avgPace,
-                pagesByDate
-            };
+            renderAll();
         }
 
-        function getEstimatedFinishText(student) {
-            const total = Math.max(1, Number(student?.totalPages) || 1);
-            const current = Math.min(total, Math.max(0, Number(student?.currentPage) || 0));
-            if (current >= total) return 'Est. finish: Done';
-
-            const habits = getStudentReadingHabits(student);
-            if (habits.avgPace <= 0) return 'Est. finish: —';
-
-            const pagesLeft = total - current;
-            const checkInsLeft = Math.max(1, Math.ceil(pagesLeft / habits.avgPace));
-
-            const cursor = new Date();
-            cursor.setHours(0, 0, 0, 0);
-            let remainingWeekdays = checkInsLeft;
-            while (remainingWeekdays > 0) {
-                cursor.setDate(cursor.getDate() + 1);
-                const day = cursor.getDay();
-                if (day !== 0 && day !== 6) {
-                    remainingWeekdays -= 1;
-                }
-            }
-
-            const formatted = cursor.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-            return `Est. finish: ${formatted}`;
-        }
-
+        // =====================================================================
+        // ROSTER & CHECK-INS
+        // =====================================================================
         function renderPeriodBar() {
             const bar = document.getElementById('periodBar');
-            if (!bar) return;
-
-            if (!state.classes.includes(state.selectedPeriod)) {
-                state.selectedPeriod = state.classes[0] || '';
+            if (!state.classes.includes(activePeriod)) {
+                activePeriod = state.classes[0] || '';
             }
-
             bar.innerHTML = state.classes.map(period => {
-                const isSelected = period === state.selectedPeriod;
-                const palette = getClassColor(period);
-                const cls = isSelected
-                    ? palette.pillActive
-                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+                const isActive = period === activePeriod;
+                const color = getClassColor(period);
                 return `
-                    <button type="button" onclick="selectPeriod('${escapeHtml(period)}')"
-                            class="px-3.5 py-1.5 rounded-full text-xs font-bold transition active:scale-95 ${cls}">
+                    <button type="button" onclick="activePeriod='${escapeHtml(period)}'; renderAll();"
+                            class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                                isActive
+                                    ? `${color.bar} text-white border-transparent shadow-sm`
+                                    : `bg-white text-slate-700 border-slate-200`
+                            }">
                         ${escapeHtml(period)}
                     </button>
                 `;
             }).join('');
         }
 
-        function selectPeriod(period) {
-            state.selectedPeriod = period;
-            saveState();
-            renderPeriodBar();
-            renderRoster();
-        }
-
         function renderRoster() {
             renderPeriodBar();
+            const list = document.getElementById('rosterList');
+            const students = state.students.filter(s => s.period === activePeriod);
+            const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
 
-            const rosterList = document.getElementById('rosterList');
-            const goal = Math.max(1, Number(state.settings?.weeklyGoalPages) || 50);
-            const selectedPeriod = state.selectedPeriod || state.classes[0] || '';
-            const periodStudents = state.students.filter(s => !selectedPeriod || s.period === selectedPeriod);
-
-            const totalGoalPages = periodStudents.length * goal;
-            const totalWeeklyPages = periodStudents.reduce((sum, s) => {
-                const habits = getStudentReadingHabits(s);
-                if (habits.weeklyPages > 0) return sum + habits.weeklyPages;
-                const logs = Array.isArray(s.logs) ? s.logs : [];
-                if (logs.length === 0 && (Number(s.currentPage) || 0) > 0) {
-                    return sum + Math.max(0, Number(s.currentPage) || 0);
-                }
-                return sum;
+            const totalWeeklyPages = students.reduce((sum, s) => {
+                const weekLogs = (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent);
+                return sum + weekLogs.reduce((acc, l) => acc + Math.max(0, Number(l.delta) || 0), 0);
             }, 0);
-            const classPct = totalGoalPages > 0 ? Math.min(100, Math.round((totalWeeklyPages / totalGoalPages) * 100)) : 0;
+            const totalTarget = Math.max(1, students.length * goal);
+            const pct = Math.min(100, Math.round((totalWeeklyPages / totalTarget) * 100));
 
-            const pctEl = document.getElementById('classGoalPct');
-            const barEl = document.getElementById('classGoalBar');
-            const pagesEl = document.getElementById('classGoalPages');
-            const targetEl = document.getElementById('classGoalTarget');
-            if (pctEl) pctEl.textContent = `${classPct}%`;
-            if (barEl) {
-                barEl.style.width = `${classPct}%`;
-                barEl.style.minWidth = classPct > 0 ? '8px' : '0px';
-            }
-            if (pagesEl) pagesEl.textContent = `${totalWeeklyPages} / ${totalGoalPages} pgs this week`;
-            if (targetEl) targetEl.textContent = `Goal: ${goal} pgs/student/wk`;
+            document.getElementById('classGoalPct').textContent = `${pct}%`;
+            document.getElementById('classGoalBar').style.width = `${pct}%`;
+            document.getElementById('classGoalPages').textContent = `${totalWeeklyPages} / ${totalTarget} pgs this week`;
+            document.getElementById('classGoalTarget').textContent = `Goal: ${goal} pgs/student/wk`;
 
-            const bannerEl = document.getElementById('classSummaryBanner');
-            const today = todayKey();
-            const allCheckedIn = periodStudents.length > 0 && periodStudents.every(s => {
-                const total = Math.max(1, Number(s.totalPages) || 1);
-                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                return current >= total || s.lastCheckIn === today;
-            });
-            if (bannerEl) {
-                if (allCheckedIn && localStorage.getItem(COMPLETE_KEY) !== `${selectedPeriod}:${today}`) {
-                    bannerEl.classList.remove('hidden');
-                } else {
-                    bannerEl.classList.add('hidden');
-                }
-            }
-
-            if (!rosterList) return;
-            if (!periodStudents.length) {
-                rosterList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-medium text-slate-500 border border-slate-100 shadow-sm">No students in ${escapeHtml(selectedPeriod || 'this class')} yet.</div>`;
+            if (!students.length) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-medium text-slate-500 border border-slate-100">No students in ${escapeHtml(activePeriod)} yet.</div>`;
                 return;
             }
 
-            rosterList.innerHTML = periodStudents.map(s => {
-                const total = Math.max(1, Number(s.totalPages) || 1);
-                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                const pct = Math.min(100, Math.round((current / total) * 100));
-                const logs = Array.isArray(s.logs) ? s.logs : [];
-                const habits = getStudentReadingHabits(s);
+            const today = todayIso();
+            list.innerHTML = students.map(s => {
+                const pctBook = Math.min(100, Math.round(((s.currentPage || 0) / Math.max(1, s.totalPages || 250)) * 100));
+                const isAbsentToday = s.absentDate === today;
+                const staleDays = daysSince(s.lastCheckIn);
+                const needsCheckIn = !isAbsentToday && (!s.lastCheckIn || staleDays >= state.settings.staleCheckInDays);
 
-                const status = current >= total
-                    ? 'finished'
-                    : (s.lastCheckIn === today ? 'checked_in' : 'needs_check_in');
-
-                const dateEntries = Array.from(habits.pagesByDate.entries());
-                const avgPerDay = dateEntries.length
-                    ? Math.round(dateEntries.reduce((sum, [, pgs]) => sum + pgs, 0) / dateEntries.length)
-                    : 0;
-                const paceText = dateEntries.length
-                    ? `${avgPerDay} average pages per day.`
-                    : 'More logs needed';
-
-                const badge = status === 'finished'
-                    ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Finished</span>'
-                    : status === 'checked_in'
-                        ? (() => {
-                            const latestLog = logs[0];
-                            const isAbsentToday = latestLog && (latestLog.day || String(latestLog.date || '').slice(0, 10)) === today && /\babsent\b/i.test(String(latestLog.note || ''));
-                            if (isAbsentToday) {
-                                return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">Absent</span>';
-                            }
-                            return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-ios-blue">Checked In</span>';
-                        })()
-                        : (() => {
-                            const absentCount = logs.filter(l => /\babsent\b/i.test(String(l?.note || ''))).length;
-                            if (absentCount > 0) {
-                                return `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">Absent ${absentCount} check-ins</span>`;
-                            }
-                            return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">Needs Check-In</span>';
-                        })();
+                const statusBadge = isAbsentToday
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Absent</span>`
+                    : needsCheckIn
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Needs Check-In</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">Checked In</span>`;
 
                 return `
-                    <div onclick="openQuickLog('${escapeHtml(s.id)}')"
-                         class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2.5 cursor-pointer active:scale-[0.99] transition">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(s.name)}</h3>
-                                <p class="text-xs font-medium text-slate-500">${escapeHtml(s.book || 'No book assigned')}</p>
+                            <div onclick="openQuickLog('${s.id}')" class="cursor-pointer flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(s.name)}</h3>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(s.book || 'No book assigned')}</p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${getClassColor(s.period).badge}">${escapeHtml(s.period)}</span>
-                                ${badge}
+                                <button type="button" onclick="openHistory('${s.id}')" class="px-2.5 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-xl">History</button>
+                                <button type="button" onclick="openQuickLog('${s.id}')" class="px-3 py-1.5 bg-ios-blue text-white text-[11px] font-bold rounded-xl">Log</button>
                             </div>
                         </div>
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
-                                <span>Page ${current} / ${total} (${pct}%)</span>
-                                <span>${escapeHtml(getEstimatedFinishText(s))}</span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width:${pct}%"></div>
-                            </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-ios-green rounded-full" style="width: ${pctBook}%"></div>
                         </div>
-                        <p class="text-[11px] font-medium text-slate-500">${escapeHtml(paceText)}</p>
+                        <div class="flex justify-between text-[11px] font-medium text-slate-500">
+                            <span>Page ${s.currentPage || 0} / ${s.totalPages || 250}</span>
+                            <span>${pctBook}%</span>
+                        </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function normalizeIsbn(raw) {
-            const cleaned = String(raw || '').toUpperCase().replace(/[^0-9X]/g, '');
-            if (cleaned.length === 10 || cleaned.length === 13) return cleaned;
-            const match13 = cleaned.match(/(978|979)\d{10}/);
-            if (match13) return match13[0];
-            const match10 = cleaned.match(/\d{9}[0-9X]/);
-            return match10 ? match10[0] : '';
-        }
-
-        function isValidIsbn(isbn) {
-            if (isbn.length === 10) {
-                let sum = 0;
-                for (let i = 0; i < 9; i++) {
-                    sum += (10 - i) * Number(isbn[i]);
-                }
-                const last = isbn[9] === 'X' ? 10 : Number(isbn[9]);
-                return (sum + last) % 11 === 0;
-            }
-            if (isbn.length === 13) {
-                if (!isbn.startsWith('978') && !isbn.startsWith('979')) return false;
-                let sum = 0;
-                for (let i = 0; i < 12; i++) {
-                    sum += Number(isbn[i]) * (i % 2 === 0 ? 1 : 3);
-                }
-                const check = (10 - (sum % 10)) % 10;
-                return check === Number(isbn[12]);
-            }
-            return false;
-        }
-
-        function isbn10To13(isbn10) {
-            if (!isbn10 || isbn10.length !== 10) return '';
-            const base = '978' + isbn10.slice(0, 9);
-            let sum = 0;
-            for (let i = 0; i < 12; i++) {
-                sum += Number(base[i]) * (i % 2 === 0 ? 1 : 3);
-            }
-            return base + String((10 - (sum % 10)) % 10);
-        }
-
-        function isbn13To10(isbn13) {
-            if (!isbn13 || isbn13.length !== 13 || !isbn13.startsWith('978')) return '';
-            const core = isbn13.slice(3, 12);
-            let sum = 0;
-            for (let i = 0; i < 9; i++) {
-                sum += (10 - i) * Number(core[i]);
-            }
-            const rem = sum % 11;
-            const check = rem === 0 ? '0' : rem === 1 ? 'X' : String(11 - rem);
-            return core + check;
-        }
-
-        function getIsbnCandidates(raw) {
-            const normalized = normalizeIsbn(raw);
-            if (!normalized) return [];
-            const candidates = [normalized];
-            if (normalized.length === 13) {
-                const as10 = isbn13To10(normalized);
-                if (as10) candidates.push(as10);
-            } else if (normalized.length === 10) {
-                const as13 = isbn10To13(normalized);
-                if (as13) candidates.push(as13);
-            }
-            return Array.from(new Set(candidates));
-        }
-
-        function runScannerTransition(fn) {
-            const next = (scannerTransitionPromise || Promise.resolve())
-                .catch(() => {})
-                .then(fn);
-            scannerTransitionPromise = next.finally(() => {
-                if (scannerTransitionPromise === next) {
-                    scannerTransitionPromise = null;
-                }
-            });
-            return next;
-        }
-
-        function ensureHtml5QrCodeLoaded() {
-            if (typeof Html5Qrcode !== 'undefined') {
-                return Promise.resolve(true);
-            }
-            if (html5QrCodeLoadingPromise) {
-                return html5QrCodeLoadingPromise;
-            }
-            html5QrCodeLoadingPromise = new Promise((resolve) => {
-                const script = document.createElement('script');
-                script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-                script.async = true;
-                script.onload = () => resolve(typeof Html5Qrcode !== 'undefined');
-                script.onerror = () => resolve(false);
-                document.head.appendChild(script);
-            });
-            return html5QrCodeLoadingPromise;
-        }
-
-        async function openBarcodeScanner() {
-            const modal = document.getElementById('scannerModal');
-            const statusEl = document.getElementById('scannerStatus');
-            const manualEl = document.getElementById('manualIsbnInput');
-            isHandlingBarcodeScan = false;
-            scannerStopRequested = false;
-            const sessionId = ++scannerSessionId;
-            if (manualEl) manualEl.value = '';
+        function openQuickLog(studentId) {
+            const s = getStudentById(studentId);
+            if (!s) return;
+            activeStudentKey = studentId;
+            document.getElementById('quickLogName').textContent = s.name;
+            document.getElementById('quickLogBook').textContent = `${s.period} • ${s.book || 'No book'}`;
+            const pageInput = document.getElementById('quickPageInput');
+            pageInput.value = s.currentPage || 0;
+            pageInput.classList.remove('text-slate-900');
+            pageInput.classList.add('text-slate-400');
+            document.getElementById('quickNoteInput').value = '';
+            const modal = document.getElementById('quickLogModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            statusEl.textContent = 'Starting camera...';
-
-            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-                statusEl.textContent = 'Camera requires HTTPS or a supported browser. Type the ISBN below.';
-                return;
-            }
-
-            await runScannerTransition(async () => {
-                // Stop any lingering media stream/frame loop without waiting on a serialized queue
-                if (scannerFrameRequest !== null) {
-                    cancelAnimationFrame(scannerFrameRequest);
-                    scannerFrameRequest = null;
-                }
-                if (scannerMediaStream) {
-                    try {
-                        scannerMediaStream.getTracks().forEach(track => track.stop());
-                    } catch (err) {
-                        console.warn('MediaStream stop warning:', err);
-                    }
-                    scannerMediaStream = null;
-                }
-                if (scannerStopRequested || sessionId !== scannerSessionId) return;
-
-                const readerEl = document.getElementById('scannerReader');
-                if (!readerEl) return;
-                readerEl.innerHTML = '';
-
-                const video = document.createElement('video');
-                video.setAttribute('playsinline', '');
-                video.setAttribute('autoplay', '');
-                video.muted = true;
-                video.className = 'w-full h-[240px] object-cover bg-slate-900 rounded-2xl';
-                readerEl.appendChild(video);
-
-                let stream = null;
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'environment' } },
-                        audio: false
-                    });
-                } catch (backCamErr) {
-                    console.warn('Back camera fallback:', backCamErr);
-                    try {
-                        stream = await navigator.mediaDevices.getUserMedia({
-                            video: { facingMode: 'user' },
-                            audio: false
-                        });
-                    } catch (permErr) {
-                        console.error('Camera permission error:', permErr);
-                        if (sessionId === scannerSessionId) {
-                            statusEl.textContent = permErr && permErr.name === 'NotAllowedError'
-                                ? 'Camera permission denied. Allow camera access in browser settings or type ISBN below.'
-                                : 'Unable to access camera. Type the ISBN below.';
-                        }
-                        return;
-                    }
-                }
-
-                if (scannerStopRequested || sessionId !== scannerSessionId) {
-                    stream.getTracks().forEach(track => track.stop());
-                    return;
-                }
-
-                scannerMediaStream = stream;
-                video.srcObject = stream;
-
-                try {
-                    await video.play();
-                } catch (playErr) {
-                    console.warn('Video play warning:', playErr);
-                }
-
-                if (scannerStopRequested || sessionId !== scannerSessionId) {
-                    stream.getTracks().forEach(track => track.stop());
-                    if (scannerMediaStream === stream) scannerMediaStream = null;
-                    return;
-                }
-
-                statusEl.textContent = 'Align barcode inside the frame...';
-
-                if (typeof BarcodeDetector !== 'undefined') {
-                    let detector = null;
-                    try {
-                        detector = new BarcodeDetector({
-                            formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
-                        });
-                    } catch (detErr) {
-                        console.warn('BarcodeDetector init warning:', detErr);
-                    }
-
-                    if (detector) {
-                        const scanLoop = async () => {
-                            if (scannerStopRequested || sessionId !== scannerSessionId || isHandlingBarcodeScan || !scannerMediaStream) return;
-                            try {
-                                if (video.readyState >= 2) {
-                                    const barcodes = await detector.detect(video);
-                                    if (barcodes && barcodes.length > 0 && !isHandlingBarcodeScan) {
-                                        const rawValue = barcodes[0].rawValue || '';
-                                        const candidates = getIsbnCandidates(rawValue);
-                                        const validIsbn = candidates.find(isValidIsbn) || candidates[0] || '';
-                                        if (validIsbn) {
-                                            isHandlingBarcodeScan = true;
-                                            statusEl.textContent = `Found ISBN ${validIsbn}. Looking up book...`;
-                                            lookupBookByIsbn(validIsbn);
-                                            return;
-                                        }
-                                    }
-                                }
-                            } catch (detectErr) {
-                                // Ignore transient frame decode errors
-                            }
-                            if (!scannerStopRequested && sessionId === scannerSessionId && !isHandlingBarcodeScan) {
-                                scannerFrameRequest = requestAnimationFrame(scanLoop);
-                            }
-                        };
-                        scannerFrameRequest = requestAnimationFrame(scanLoop);
-                        return;
-                    }
-                }
-
-                const loaded = await ensureHtml5QrCodeLoaded();
-                if (!loaded || typeof Html5Qrcode === 'undefined' || scannerStopRequested || sessionId !== scannerSessionId) {
-                    if (sessionId === scannerSessionId) {
-                        statusEl.textContent = 'Camera active. Type ISBN below if auto-scan is unsupported.';
-                    }
-                    return;
-                }
-
-                const fallbackId = 'scannerFallbackReader';
-                const fallbackDiv = document.createElement('div');
-                fallbackDiv.id = fallbackId;
-                fallbackDiv.className = 'hidden';
-                readerEl.appendChild(fallbackDiv);
-
-                const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
-                    ? [
-                        Html5QrcodeSupportedFormats.EAN_13,
-                        Html5QrcodeSupportedFormats.EAN_8,
-                        Html5QrcodeSupportedFormats.UPC_A,
-                        Html5QrcodeSupportedFormats.UPC_E,
-                        Html5QrcodeSupportedFormats.CODE_128
-                    ]
-                    : undefined;
-
-                html5QrCodeScanner = formats
-                    ? new Html5Qrcode(fallbackId, { formatsToSupport: formats, verbose: false })
-                    : new Html5Qrcode(fallbackId);
-
-                const scanCanvas = document.createElement('canvas');
-                const scanCtx = scanCanvas.getContext('2d');
-                const fallbackLoop = async () => {
-                    if (scannerStopRequested || sessionId !== scannerSessionId || isHandlingBarcodeScan || !scannerMediaStream) return;
-                    try {
-                        if (video.readyState >= 2 && scanCtx && video.videoWidth > 0 && video.videoHeight > 0) {
-                            scanCanvas.width = video.videoWidth;
-                            scanCanvas.height = video.videoHeight;
-                            scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
-                            const dataUrl = scanCanvas.toDataURL('image/jpeg', 0.8);
-                            const img = new Image();
-                            img.src = dataUrl;
-                            await new Promise((resolve) => {
-                                img.onload = resolve;
-                                img.onerror = resolve;
-                            });
-                            if (img.width > 0 && html5QrCodeScanner && !scannerStopRequested && sessionId === scannerSessionId && !isHandlingBarcodeScan) {
-                                const file = await (await fetch(dataUrl)).blob();
-                                const decoded = await html5QrCodeScanner.scanFileV2(new File([file], 'frame.jpg', { type: 'image/jpeg' }), false);
-                                const decodedText = decoded?.decodedText || '';
-                                const candidates = getIsbnCandidates(decodedText);
-                                const validIsbn = candidates.find(isValidIsbn) || candidates[0] || '';
-                                if (validIsbn && !isHandlingBarcodeScan) {
-                                    isHandlingBarcodeScan = true;
-                                    statusEl.textContent = `Found ISBN ${validIsbn}. Looking up book...`;
-                                    lookupBookByIsbn(validIsbn);
-                                    return;
-                                }
-                            }
-                        }
-                    } catch (fbErr) {
-                        // Ignore no-barcode frames
-                    }
-                    if (!scannerStopRequested && sessionId === scannerSessionId && !isHandlingBarcodeScan) {
-                        scannerFrameRequest = requestAnimationFrame(fallbackLoop);
-                    }
-                };
-                scannerFrameRequest = requestAnimationFrame(fallbackLoop);
-            });
-        }
-
-        async function lookupBookByIsbn(rawIsbn) {
-            const statusEl = document.getElementById('scannerStatus');
-            const candidates = getIsbnCandidates(rawIsbn);
-            if (!candidates.length) {
-                isHandlingBarcodeScan = false;
-                if (statusEl) statusEl.textContent = 'Enter a valid 10- or 13-digit ISBN.';
-                return;
-            }
-
-            for (const isbn of candidates) {
-                try {
-                    const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&format=json&jscmd=data`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const book = data[`ISBN:${isbn}`];
-                        if (book && book.title) {
-                            applyScannedBook(book.title, book.number_of_pages, isbn);
-                            return;
-                        }
-                    }
-                } catch (err) {
-                    console.warn('OpenLibrary lookup warning:', err);
-                }
-
-                try {
-                    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const info = data?.items?.[0]?.volumeInfo;
-                        if (info && info.title) {
-                            applyScannedBook(info.title, info.pageCount, isbn);
-                            return;
-                        }
-                    }
-                } catch (err) {
-                    console.warn('Google Books lookup warning:', err);
-                }
-            }
-
-            isHandlingBarcodeScan = false;
-            if (statusEl) statusEl.textContent = `No book found for ISBN ${candidates[0]}. Try another or type title.`;
-        }
-
-        function applyScannedBook(title, pageCount, isbn) {
-            const bookInput = document.getElementById('editBookInput');
-            const totalInput = document.getElementById('editTotalPagesInput');
-            if (bookInput) bookInput.value = String(title).trim();
-            if (totalInput && Number(pageCount) > 0) {
-                totalInput.value = String(Number(pageCount));
-            }
-            showToast(`Matched ISBN ${isbn}`);
-            closeBarcodeScanner();
-        }
-
-        function lookupManualIsbn() {
-            const input = document.getElementById('manualIsbnInput');
-            const raw = (input?.value || '').trim();
-            if (!raw) {
-                showToast('Enter an ISBN first');
-                return;
-            }
-            isHandlingBarcodeScan = true;
-            const statusEl = document.getElementById('scannerStatus');
-            if (statusEl) statusEl.textContent = 'Looking up ISBN...';
-            lookupBookByIsbn(raw);
-        }
-
-        function closeBarcodeScanner() {
-            const modal = document.getElementById('scannerModal');
-            isHandlingBarcodeScan = false;
-            scannerStopRequested = true;
-            scannerSessionId += 1;
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-            if (scannerFrameRequest !== null) {
-                cancelAnimationFrame(scannerFrameRequest);
-                scannerFrameRequest = null;
-            }
-            if (scannerMediaStream) {
-                try {
-                    scannerMediaStream.getTracks().forEach(track => track.stop());
-                } catch (err) {
-                    console.warn('MediaStream stop warning:', err);
-                }
-                scannerMediaStream = null;
-            }
-            const readerEl = document.getElementById('scannerReader');
-            if (readerEl) {
-                readerEl.innerHTML = '';
-            }
-            const scannerToClean = html5QrCodeScanner;
-            html5QrCodeScanner = null;
-            if (scannerToClean) {
-                Promise.resolve()
-                    .then(() => scannerToClean.stop())
-                    .catch(() => {})
-                    .then(() => scannerToClean.clear())
-                    .catch(() => {});
-            }
-        }
-
-        function getAlertItems() {
-            const alerts = [];
-            const staleDays = Math.max(0, Number(state.settings?.staleCheckInDays) || 3);
-            const minPages = Math.max(0, Number(state.settings?.minPagesAlert) || 0);
-            const todayMs = Date.now();
-
-            state.students.forEach(s => {
-                const total = Math.max(1, Number(s.totalPages) || 1);
-                const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                if (current >= total) return;
-
-                const logs = Array.isArray(s.logs) ? s.logs : [];
-                const lastLog = logs[0];
-                const lastDelta = lastLog ? (Number(lastLog.delta) || 0) : null;
-                if (lastDelta !== null && lastDelta < minPages) {
-                    alerts.push({ student: s, reason: `Low progress (${lastDelta} pgs on last check-in)` });
-                }
-
-                if (s.lastCheckIn) {
-                    const ts = Date.parse(`${s.lastCheckIn}T00:00:00`);
-                    if (Number.isFinite(ts)) {
-                        const daysSince = Math.floor((todayMs - ts) / (24 * 60 * 60 * 1000));
-                        if (daysSince >= staleDays) {
-                            alerts.push({ student: s, reason: `No check-in for ${daysSince} days` });
-                        }
-                    }
-                } else if (staleDays === 0) {
-                    alerts.push({ student: s, reason: 'No check-in recorded yet' });
-                }
-            });
-
-            return alerts;
-        }
-
-        function updateAlertBadge() {
-            const badge = document.getElementById('alertBadge');
-            if (!badge) return;
-            const count = getAlertItems().length;
-            badge.textContent = String(count);
-            badge.classList.toggle('hidden', count === 0);
-        }
-
-        function renderAlerts() {
-            const list = document.getElementById('alertsList');
-            if (!list) return;
-            const alerts = getAlertItems();
-            if (!alerts.length) {
-                list.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-sm font-medium text-slate-500 border border-slate-100 shadow-sm">No alerts right now.</div>';
-                return;
-            }
-            list.innerHTML = alerts.map(item => `
-                <div onclick="openQuickLog('${escapeHtml(item.student.id)}')"
-                     class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(item.student.name)}</h3>
-                        <p class="text-xs font-medium text-slate-500">${escapeHtml(item.reason)}</p>
-                    </div>
-                    <span class="px-2.5 py-1 text-[11px] font-bold rounded-full border ${getClassColor(item.student.period).badge} shrink-0">${escapeHtml(item.student.period)}</span>
-                </div>
-            `).join('');
-        }
-
-        function renderInsights() {
-            const topList = document.getElementById('insightsTopReadersList');
-            const velList = document.getElementById('insightsVelocityList');
-            const paceList = document.getElementById('insightsPaceList');
-            const booksList = document.getElementById('insightsBooksList');
-
-            const ranked = state.students
-                .map(s => ({ student: s, habits: getStudentReadingHabits(s) }))
-                .filter(x => x.habits.checkInCount >= 2)
-                .sort((a, b) => b.habits.weeklyPages - a.habits.weeklyPages)
-                .slice(0, 3);
-
-            if (topList) {
-                topList.innerHTML = ranked.length
-                    ? ranked.map((x, idx) => `<div class="flex items-center justify-between text-xs font-bold text-slate-800 bg-slate-50 px-3 py-2 rounded-xl"><span>#${idx + 1} ${escapeHtml(x.student.name)}</span><span>${x.habits.weeklyPages} pgs</span></div>`).join('')
-                    : '<p class="text-xs text-slate-500">Not enough check-ins yet this week.</p>';
-            }
-
-            if (velList) {
-                const goal = Math.max(1, Number(state.settings?.weeklyGoalPages) || 50);
-                velList.innerHTML = state.classes.map(period => {
-                    const students = state.students.filter(s => s.period === period);
-                    const totalPgs = students.reduce((sum, s) => sum + getStudentReadingHabits(s).weeklyPages, 0);
-                    const avg = students.length ? Math.round(totalPgs / students.length) : 0;
-                    const pct = Math.min(100, Math.round((avg / goal) * 100));
-                    return `<div class="space-y-1"><div class="flex justify-between text-xs font-bold text-slate-700"><span>${escapeHtml(period)}</span><span>${avg} / ${goal} pgs/student</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-ios-blue rounded-full" style="width:${pct}%"></div></div></div>`;
-                }).join('');
-            }
-
-            if (paceList) {
-                const totalStudents = Math.max(1, state.students.length);
-
-                const finishingStudents = state.students.filter(s => {
-                    const total = Math.max(1, Number(s.totalPages) || 1);
-                    const current = Math.min(total, Math.max(0, Number(s.currentPage) || 0));
-                    return (total - current) <= 50;
-                });
-
-                const steadyStudents = [];
-                const slowStudents = [];
-                const stalledStudents = [];
-
-                state.students.forEach(s => {
-                    const pace = getStudentReadingHabits(s).avgPace;
-                    if (pace >= 15) steadyStudents.push(s);
-                    else if (pace >= 5) slowStudents.push(s);
-                    else stalledStudents.push(s);
-                });
-
-                const outerRadius = 66;
-                const outerCircumference = 2 * Math.PI * outerRadius;
-                const outerPct = Math.min(1, finishingStudents.length / totalStudents);
-                const outerDash = outerPct * outerCircumference;
-
-                const innerRadius = 45;
-                const innerCircumference = 2 * Math.PI * innerRadius;
-                const innerSegments = [
-                    { color: '#007AFF', count: steadyStudents.length },
-                    { color: '#FF9500', count: slowStudents.length },
-                    { color: '#94A3B8', count: stalledStudents.length }
-                ];
-
-                let innerOffset = 0;
-                const innerArcsHtml = innerSegments.map(seg => {
-                    if (seg.count <= 0) return '';
-                    const len = (seg.count / totalStudents) * innerCircumference;
-                    const arc = `<circle cx="84" cy="84" r="${innerRadius}" fill="none" stroke="${seg.color}" stroke-width="15" stroke-dasharray="${len.toFixed(2)} ${innerCircumference.toFixed(2)}" stroke-dashoffset="${(-innerOffset).toFixed(2)}"></circle>`;
-                    innerOffset += len;
-                    return arc;
-                }).join('');
-
-                const formatNames = arr => arr.length ? arr.map(s => escapeHtml(s.name)).join(', ') : 'None';
-
-                const cards = [
-                    {
-                        dot: '#22C55E',
-                        title: 'Finished / Finishing Soon',
-                        sub: `Outer ring • ≤ 50 pgs left • ${formatNames(finishingStudents)}`,
-                        count: finishingStudents.length
-                    },
-                    {
-                        dot: '#007AFF',
-                        title: 'Steady Pace',
-                        sub: `Inner ring • Avg 15+ pgs/log • ${formatNames(steadyStudents)}`,
-                        count: steadyStudents.length
-                    },
-                    {
-                        dot: '#FF9500',
-                        title: 'Slow Pace',
-                        sub: `Inner ring • Avg 5–14 pgs/log • ${formatNames(slowStudents)}`,
-                        count: slowStudents.length
-                    },
-                    {
-                        dot: '#94A3B8',
-                        title: 'Stalled / No Logs',
-                        sub: `Inner ring • < 5 pgs/log or no logs • ${formatNames(stalledStudents)}`,
-                        count: stalledStudents.length
-                    }
-                ];
-
-                paceList.innerHTML = `
-                    <div class="flex flex-col items-center py-1">
-                        <div class="relative w-44 h-44 flex items-center justify-center">
-                            <svg class="w-44 h-44 -rotate-90" viewBox="0 0 168 168" role="img" aria-label="Reading pace distribution nested ring chart">
-                                <circle cx="84" cy="84" r="${outerRadius}" fill="none" stroke="#DCFCE7" stroke-width="13"></circle>
-                                <circle cx="84" cy="84" r="${outerRadius}" fill="none" stroke="#22C55E" stroke-width="13" stroke-linecap="round" stroke-dasharray="${outerDash.toFixed(2)} ${outerCircumference.toFixed(2)}"></circle>
-                                <circle cx="84" cy="84" r="${innerRadius}" fill="none" stroke="#E2E8F0" stroke-width="15"></circle>
-                                ${innerArcsHtml}
-                            </svg>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                <span class="text-2xl font-extrabold text-slate-900 leading-none">${finishingStudents.length}</span>
-                                <span class="text-[10px] font-extrabold tracking-wider text-green-600 uppercase mt-1">FINISHING</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="space-y-2.5">
-                        ${cards.map(c => `
-                            <div class="bg-slate-50/90 rounded-2xl px-3.5 py-3 flex items-start justify-between gap-3">
-                                <div class="flex items-start gap-2.5 min-w-0">
-                                    <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:${c.dot}"></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-extrabold text-slate-900">${escapeHtml(c.title)}</p>
-                                        <p class="text-[11px] font-medium text-slate-500 mt-0.5 break-words">${c.sub}</p>
-                                    </div>
-                                </div>
-                                <span class="text-sm font-extrabold text-slate-900 shrink-0">${c.count}</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
-            }
-
-            if (booksList) {
-                const counts = new Map();
-                state.students.forEach(s => {
-                    const title = (s.book || '').trim();
-                    if (!title || title.toLowerCase() === 'no book assigned') return;
-                    counts.set(title, (counts.get(title) || 0) + 1);
-                });
-                const entries = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-                const topFour = entries.slice(0, 4);
-                const fifthCount = entries[4]?.[1];
-                const tiedForFifthCount = typeof fifthCount === 'number'
-                    ? entries.slice(4).filter(([, count]) => count === fifthCount).length
-                    : 0;
-
-                const topFourHtml = topFour.map(([title, count], idx) => `
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-700 bg-slate-50 px-3 py-2 rounded-xl">
-                        <span>#${idx + 1} ${escapeHtml(title)}</span>
-                        <span class="font-bold text-slate-900">${count}</span>
-                    </div>
-                `).join('');
-
-                const tiedFifthHtml = tiedForFifthCount > 0
-                    ? `<p class="text-[11px] font-semibold text-slate-500 px-1">+ ${tiedForFifthCount} ${tiedForFifthCount === 1 ? 'book' : 'books'} tied for 5th (${fifthCount})</p>`
-                    : '';
-
-                booksList.innerHTML = topFour.length
-                    ? `${topFourHtml}${tiedFifthHtml}`
-                    : '<p class="text-xs text-slate-500">No books assigned yet.</p>';
-            }
-        }
-
-        function renderSettingsUI() {
-            const syncToggle = document.getElementById('syncEnabledToggle');
-            const webhookInput = document.getElementById('webhookUrlInput');
-            const goalInput = document.getElementById('weeklyGoalInput');
-            const minPagesInput = document.getElementById('minPagesAlertInput');
-            const staleInput = document.getElementById('staleDaysInput');
-            const bulkSelect = document.getElementById('bulkPeriodSelect');
-            const classesList = document.getElementById('classesManagerList');
-
-            if (syncToggle) syncToggle.checked = Boolean(state.settings?.syncEnabled);
-            if (webhookInput) webhookInput.value = state.settings?.sheetWebhookUrl || DEFAULT_WEBHOOK;
-            if (goalInput) goalInput.value = String(state.settings?.weeklyGoalPages ?? 50);
-            if (minPagesInput) minPagesInput.value = String(state.settings?.minPagesAlert ?? 0);
-            if (staleInput) staleInput.value = String(state.settings?.staleCheckInDays ?? 3);
-
-            if (bulkSelect) {
-                bulkSelect.innerHTML = state.classes.map(c =>
-                    `<option value="${escapeHtml(c)}" ${c === state.selectedPeriod ? 'selected' : ''}>${escapeHtml(c)}</option>`
-                ).join('');
-            }
-
-            if (classesList) {
-                classesList.innerHTML = state.classes.map((period, idx) => `
-                    <div draggable="true"
-                         ondragstart="draggedClassIndex = ${idx}"
-                         ondragover="event.preventDefault()"
-                         ondrop="reorderClassPeriod(${idx})"
-                         class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200/70 cursor-grab active:cursor-grabbing">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-slate-400 text-xs select-none" aria-hidden="true">⋮⋮</span>
-                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(period)}</span>
-                        </div>
-                        <button type="button" onclick="removeClassPeriod(${idx})" aria-label="Remove ${escapeHtml(period)}" class="p-1 text-ios-red hover:bg-red-50 rounded-lg transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                            </svg>
-                        </button>
-                    </div>
-                `).join('');
-            }
-        }
-
-        function switchTab(tabName) {
-            const validTabs = ['roster', 'alerts', 'insights', 'settings'];
-            const activeTab = validTabs.includes(tabName) ? tabName : 'roster';
-
-            validTabs.forEach(name => {
-                const section = document.getElementById(`tab-${name}`);
-                const btn = document.getElementById(`tabBtn-${name}`);
-                const isActive = name === activeTab;
-                if (section) section.classList.toggle('hidden', !isActive);
-                if (btn) {
-                    btn.classList.toggle('active', isActive);
-                    btn.classList.toggle('text-ios-blue', isActive);
-                    btn.classList.toggle('text-slate-400', !isActive);
-                }
-            });
-
-            if (activeTab === 'roster') renderRoster();
-            if (activeTab === 'alerts') renderAlerts();
-            if (activeTab === 'insights') renderInsights();
-            if (activeTab === 'settings') renderSettingsUI();
-            updateAlertBadge();
-        }
-
-        function setSheetVisibility(modalId, isOpen) {
-            const modal = document.getElementById(modalId);
-            if (!modal) return;
-            const sheet = modal.firstElementChild;
-            if (isOpen) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                if (sheet) {
-                    sheet.classList.add('sheet-transition', 'sheet-closed');
-                    requestAnimationFrame(() => {
-                        sheet.classList.remove('sheet-closed');
-                        sheet.classList.add('sheet-open');
-                    });
-                }
-            } else {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                if (sheet) {
-                    sheet.classList.remove('sheet-open');
-                    sheet.classList.add('sheet-closed');
-                }
-            }
-        }
-
-        function openQuickLog(studentId) {
-            const student = state.students.find(s => s.id === studentId);
-            if (!student) return;
-
-            const bookTitle = String(student.book || '').trim().toLowerCase();
-            const isPlaceholderBook = !bookTitle || bookTitle === 'no book assigned' || bookTitle === 'no book' || bookTitle === 'tbd' || bookTitle === 'placeholder';
-            const hasNeverCheckedIn = !student.lastCheckIn && (!Array.isArray(student.logs) || student.logs.length === 0);
-            if (student.needsNewBook || (isPlaceholderBook && hasNeverCheckedIn)) {
-                openEditStudent(student.id);
-                if (student.needsNewBook) {
-                    showToast(`Enter a new book for ${student.name}`);
-                }
-                return;
-            }
-
-            activeStudentKey = student.id;
-
-            const nameEl = document.getElementById('quickLogName');
-            const bookEl = document.getElementById('quickLogBook');
-            const pageInput = document.getElementById('quickPageInput');
-            const noteInput = document.getElementById('quickNoteInput');
-
-            if (nameEl) nameEl.textContent = student.name;
-            if (bookEl) bookEl.textContent = `${student.book || 'No book assigned'} • ${student.period} • ${student.totalPages || 250} pgs`;
-            if (pageInput) {
-                const prevPage = String(Number(student.currentPage) || 0);
-                pageInput.value = '';
-                pageInput.placeholder = prevPage;
-                pageInput.dataset.defaultPage = prevPage;
-                pageInput.classList.remove('text-slate-900');
-                pageInput.classList.add('text-slate-400');
-            }
-            if (noteInput) noteInput.value = '';
-
-            setSheetVisibility('quickLogModal', true);
         }
 
         function closeQuickLog() {
+            const modal = document.getElementById('quickLogModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
             activeStudentKey = null;
-            setSheetVisibility('quickLogModal', false);
         }
 
-        function appendQuickPageDigit(digit) {
-            const input = document.getElementById('quickPageInput');
-            if (!input) return;
-            input.classList.remove('text-slate-400');
-            input.classList.add('text-slate-900');
-            const current = String(input.value || '').replace(/^0+(?=\d)/, '');
-            input.value = current === '0' ? String(digit) : current + String(digit);
+        function appendQuickPageDigit(d) {
+            const el = document.getElementById('quickPageInput');
+            el.classList.remove('text-slate-400');
+            el.classList.add('text-slate-900');
+            el.value = (el.value === '0' ? '' : el.value) + d;
         }
 
         function clearQuickPageInput() {
-            const input = document.getElementById('quickPageInput');
-            if (!input) return;
-            input.classList.remove('text-slate-400');
-            input.classList.add('text-slate-900');
-            input.value = '0';
+            const el = document.getElementById('quickPageInput');
+            el.value = '0';
         }
 
         function backspaceQuickPageInput() {
-            const input = document.getElementById('quickPageInput');
-            if (!input) return;
-            input.classList.remove('text-slate-400');
-            input.classList.add('text-slate-900');
-            const next = String(input.value || '').slice(0, -1);
-            input.value = next;
+            const el = document.getElementById('quickPageInput');
+            el.value = el.value.slice(0, -1) || '0';
         }
 
         function applyConferenceQuickNote(note) {
-            const input = document.getElementById('quickNoteInput');
-            if (!input) return;
-            const existing = input.value.trim();
-            input.value = existing ? `${existing}; ${note}` : note;
+            const el = document.getElementById('quickNoteInput');
+            el.value = el.value ? `${el.value}; ${note}` : note;
         }
 
         function markQuickLogFinished() {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-            student.needsNewBook = true;
-            saveState();
-            const pageInput = document.getElementById('quickPageInput');
-            if (pageInput) {
-                pageInput.classList.remove('text-slate-400');
-                pageInput.classList.add('text-slate-900');
-                pageInput.value = String(Math.max(0, Number(student.totalPages) || 0));
-            }
+            const s = getStudentById(activeStudentKey);
+            if (!s) return;
+            const el = document.getElementById('quickPageInput');
+            el.value = s.totalPages || 250;
+            el.classList.remove('text-slate-400');
+            el.classList.add('text-slate-900');
             applyConferenceQuickNote('Finished Book');
         }
 
-        function syncCheckInToSheet(payload) {
-            if (!state.settings?.syncEnabled || !state.settings?.sheetWebhookUrl) return;
-            try {
-                fetch(state.settings.sheetWebhookUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                }).catch(err => console.error('Sheet sync error:', err));
-            } catch (err) {
-                console.error('Sheet sync dispatch error:', err);
-            }
-        }
+        function commitQuickLog(options = {}) {
+            const s = getStudentById(activeStudentKey);
+            if (!s) return null;
+            const today = todayIso();
 
-        function commitQuickLog(advanceToNext = false) {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-
-            const total = Math.max(1, Number(student.totalPages) || 1);
-            const prevPage = Math.max(0, Number(student.currentPage) || 0);
-            const pageInputEl = document.getElementById('quickPageInput');
-            const rawStr = (pageInputEl?.value || '').trim();
-            const rawPage = rawStr === '' ? prevPage : parseInt(rawStr, 10);
-            const nextPage = Number.isFinite(rawPage) ? Math.max(0, Math.min(total, rawPage)) : prevPage;
-            const delta = nextPage - prevPage;
-            const note = (document.getElementById('quickNoteInput')?.value || '').trim();
-            const stamp = todayKey();
-
-            student.currentPage = nextPage;
-            student.lastCheckIn = stamp;
-            student.logs = Array.isArray(student.logs) ? student.logs : [];
-            student.logs.unshift({
-                date: new Date().toISOString(),
-                day: stamp,
-                page: nextPage,
-                delta,
-                note
-            });
-
-            saveState();
-            syncCheckInToSheet({
-                studentId: student.id,
-                name: student.name,
-                period: student.period,
-                book: student.book,
-                page: nextPage,
-                delta,
-                totalPages: total,
-                note,
-                date: stamp
-            });
-
-            renderRoster();
-            updateAlertBadge();
-            showToast(`Saved check-in for ${student.name}`);
-
-            if (advanceToNext) {
-                const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
-                const idx = periodStudents.findIndex(s => s.id === student.id);
-                const nextStudent = idx >= 0 ? periodStudents[idx + 1] : null;
-                if (nextStudent) {
-                    openQuickLog(nextStudent.id);
-                    return;
-                }
-            }
-            closeQuickLog();
-        }
-
-        function saveQuickLog() {
-            commitQuickLog(false);
-        }
-
-        function saveAndNextQuickLog() {
-            commitQuickLog(true);
-        }
-
-        function absentAndNextQuickLog() {
-            const student = state.students.find(s => s.id === activeStudentKey);
-            if (!student) return;
-
-            const total = Math.max(1, Number(student.totalPages) || 1);
-            const currentPage = Math.max(0, Math.min(total, Number(student.currentPage) || 0));
-            const stamp = todayKey();
-            const existingNote = (document.getElementById('quickNoteInput')?.value || '').trim();
-            const note = existingNote ? `${existingNote}; Absent` : 'Absent';
-
-            student.lastCheckIn = stamp;
-            student.logs = Array.isArray(student.logs) ? student.logs : [];
-            student.logs.unshift({
-                date: new Date().toISOString(),
-                day: stamp,
-                page: currentPage,
-                delta: 0,
-                note
-            });
-
-            saveState();
-            syncCheckInToSheet({
-                studentId: student.id,
-                name: student.name,
-                period: student.period,
-                book: student.book,
-                page: currentPage,
-                delta: 0,
-                totalPages: total,
-                note,
-                date: stamp
-            });
-
-            renderRoster();
-            updateAlertBadge();
-            showToast(`Marked ${student.name} absent`);
-
-            const periodStudents = state.students.filter(s => !state.selectedPeriod || s.period === state.selectedPeriod);
-            const idx = periodStudents.findIndex(s => s.id === student.id);
-            const nextStudent = idx >= 0 ? periodStudents[idx + 1] : null;
-            if (nextStudent) {
-                openQuickLog(nextStudent.id);
-                return;
-            }
-            closeQuickLog();
-        }
-
-        function closeHistory() {
-            setSheetVisibility('historyModal', false);
-        }
-
-        function openEditStudent(studentId = null) {
-            const student = studentId ? state.students.find(s => s.id === studentId) : null;
-            editingStudentKey = student ? student.id : null;
-
-            const titleEl = document.getElementById('editStudentTitle');
-            const nameInput = document.getElementById('editNameInput');
-            const periodSelect = document.getElementById('editPeriodSelect');
-            const bookInput = document.getElementById('editBookInput');
-            const currentInput = document.getElementById('editCurrentPageInput');
-            const totalInput = document.getElementById('editTotalPagesInput');
-            const deleteBtn = document.getElementById('deleteStudentBtn');
-
-            if (titleEl) titleEl.textContent = student ? 'Edit Student' : 'Add Student';
-            if (periodSelect) {
-                const targetPeriod = student?.period || state.selectedPeriod || state.classes[0] || '';
-                periodSelect.innerHTML = state.classes.map(c =>
-                    `<option value="${escapeHtml(c)}" ${c === targetPeriod ? 'selected' : ''}>${escapeHtml(c)}</option>`
-                ).join('');
-            }
-            if (nameInput) nameInput.value = student?.name || '';
-            if (bookInput) bookInput.value = student?.book || '';
-            if (currentInput) currentInput.value = String(student?.currentPage ?? 0);
-            if (totalInput) totalInput.value = String(student?.totalPages ?? 250);
-            if (deleteBtn) deleteBtn.classList.toggle('hidden', !student);
-
-            setSheetVisibility('editStudentModal', true);
-        }
-
-        function closeEditStudent() {
-            editingStudentKey = null;
-            setSheetVisibility('editStudentModal', false);
-        }
-
-        function saveStudentFromModal() {
-            const name = (document.getElementById('editNameInput')?.value || '').trim();
-            if (!name) {
-                showToast('Please enter a student name');
-                return;
-            }
-            const period = document.getElementById('editPeriodSelect')?.value || state.selectedPeriod || state.classes[0] || 'Period 4';
-            const book = (document.getElementById('editBookInput')?.value || '').trim();
-            const totalPages = Math.max(1, parseInt(document.getElementById('editTotalPagesInput')?.value, 10) || 250);
-            const rawCurrent = parseInt(document.getElementById('editCurrentPageInput')?.value, 10);
-            const currentPage = Number.isFinite(rawCurrent) ? Math.max(0, Math.min(totalPages, rawCurrent)) : 0;
-
-            if (editingStudentKey) {
-                const existing = state.students.find(s => s.id === editingStudentKey);
-                if (existing) {
-                    existing.name = name;
-                    existing.period = period;
-                    existing.book = book;
-                    existing.totalPages = totalPages;
-                    existing.currentPage = currentPage;
-                    existing.needsNewBook = false;
-                }
+            if (options.absent) {
+                s.absentDate = today;
+                s.logs = s.logs || [];
+                s.logs.unshift({
+                    id: `log_${Date.now()}`,
+                    date: today,
+                    page: s.currentPage || 0,
+                    delta: 0,
+                    note: 'Absent',
+                    absent: true
+                });
             } else {
-                state.students.push({
-                    id: `s_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                    name,
-                    period,
-                    book,
-                    currentPage,
-                    totalPages,
-                    lastCheckIn: '',
-                    logs: []
+                const nextPage = Math.max(0, Number(document.getElementById('quickPageInput').value) || 0);
+                const delta = nextPage - (Number(s.currentPage) || 0);
+                const note = document.getElementById('quickNoteInput').value.trim();
+                s.currentPage = nextPage;
+                s.lastCheckIn = today;
+                s.absentDate = null;
+                s.logs = s.logs || [];
+                s.logs.unshift({
+                    id: `log_${Date.now()}`,
+                    date: today,
+                    page: nextPage,
+                    delta,
+                    note,
+                    absent: false
                 });
             }
 
-            state.selectedPeriod = period;
+            saveState();
+            postToWebhook(s);
+            return s;
+        }
+
+        function saveQuickLog() {
+            commitQuickLog({ absent: false });
+            closeQuickLog();
+            renderAll();
+        }
+
+        function absentAndNextQuickLog() {
+            const current = commitQuickLog({ absent: true });
+            if (!current) return;
+            const periodStudents = state.students.filter(s => s.period === current.period);
+            const idx = periodStudents.findIndex(s => s.id === current.id);
+            const next = periodStudents[idx + 1] || null;
+            renderAll();
+            if (next) {
+                openQuickLog(next.id);
+            } else {
+                closeQuickLog();
+                document.getElementById('classSummaryBanner').classList.remove('hidden');
+            }
+        }
+
+        function saveAndNextQuickLog() {
+            const current = commitQuickLog({ absent: false });
+            if (!current) return;
+            const periodStudents = state.students.filter(s => s.period === current.period);
+            const idx = periodStudents.findIndex(s => s.id === current.id);
+            const next = periodStudents[idx + 1] || null;
+            renderAll();
+            if (next) {
+                openQuickLog(next.id);
+            } else {
+                closeQuickLog();
+                document.getElementById('classSummaryBanner').classList.remove('hidden');
+            }
+        }
+
+        function postToWebhook(student) {
+            if (!state.settings.syncEnabled || !state.settings.webhookUrl) return;
+            const latest = (student.logs && student.logs[0]) || {};
+            const payload = {
+                studentId: student.id,
+                name: student.name,
+                period: student.period,
+                book: student.book || '',
+                isbn: student.isbn || '',
+                totalPages: student.totalPages || 250,
+                page: latest.page ?? student.currentPage ?? 0,
+                delta: latest.delta ?? 0,
+                note: latest.note || '',
+                date: latest.date || todayIso()
+            };
+            fetch(state.settings.webhookUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(err => console.error('Webhook post failed:', err));
+        }
+
+        // =====================================================================
+        // HISTORY & ADD/EDIT STUDENT
+        // =====================================================================
+        function openHistory(studentId) {
+            const s = getStudentById(studentId);
+            if (!s) return;
+            document.getElementById('historyName').textContent = s.name;
+            document.getElementById('historyBook').textContent = `${s.period} • ${s.book || 'No book'}`;
+            const logs = s.logs || [];
+            document.getElementById('historyList').innerHTML = logs.length
+                ? logs.map(l => `
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">${escapeHtml(l.date || '')} • Page ${l.page ?? 0}</div>
+                            <div class="text-[11px] text-slate-500">${escapeHtml(l.note || (l.absent ? 'Absent' : 'Check-in'))}</div>
+                        </div>
+                        <span class="text-xs font-extrabold ${l.absent ? 'text-slate-500' : (l.delta >= 0 ? 'text-ios-green' : 'text-ios-red')}">
+                            ${l.absent ? 'ABS' : (l.delta >= 0 ? `+${l.delta}` : l.delta)}
+                        </span>
+                    </div>
+                `).join('')
+                : `<div class="text-xs text-slate-500 text-center py-4">No check-in history yet.</div>`;
+            const modal = document.getElementById('historyModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHistory() {
+            const modal = document.getElementById('historyModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openEditStudent(studentId) {
+            editingStudentId = studentId;
+            const s = studentId ? getStudentById(studentId) : null;
+            document.getElementById('editStudentTitle').textContent = s ? 'Edit Student' : 'Add Student';
+            document.getElementById('editNameInput').value = s ? s.name : '';
+            document.getElementById('editBookInput').value = s ? (s.book || '') : '';
+            document.getElementById('editCurrentPageInput').value = s ? (s.currentPage || 0) : 0;
+            document.getElementById('editTotalPagesInput').value = s ? (s.totalPages || 250) : 250;
+            document.getElementById('deleteStudentBtn').classList.toggle('hidden', !s);
+
+            const sel = document.getElementById('editPeriodSelect');
+            sel.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            sel.value = s ? s.period : (activePeriod || state.classes[0] || '');
+
+            const modal = document.getElementById('editStudentModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditStudent() {
+            const modal = document.getElementById('editStudentModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingStudentId = null;
+        }
+
+        function saveStudentFromModal() {
+            const name = capitalizeWords(document.getElementById('editNameInput').value.trim());
+            if (!name) return;
+            const period = document.getElementById('editPeriodSelect').value || state.classes[0] || 'Period 4';
+            const book = document.getElementById('editBookInput').value.trim();
+            const currentPage = Math.max(0, Number(document.getElementById('editCurrentPageInput').value) || 0);
+            const totalPages = Math.max(1, Number(document.getElementById('editTotalPagesInput').value) || 250);
+
+            if (editingStudentId) {
+                const s = getStudentById(editingStudentId);
+                if (s) {
+                    s.name = name;
+                    s.period = period;
+                    s.book = book;
+                    s.currentPage = currentPage;
+                    s.totalPages = totalPages;
+                }
+            } else {
+                state.students.push({
+                    id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    name,
+                    period,
+                    book,
+                    isbn: '',
+                    currentPage,
+                    totalPages,
+                    lastCheckIn: null,
+                    absentDate: null,
+                    logs: []
+                });
+            }
             saveState();
             closeEditStudent();
-            renderRoster();
-            updateAlertBadge();
-            showToast('Student saved');
+            renderAll();
         }
 
         function deleteEditingStudent() {
-            if (!editingStudentKey) return;
-            state.students = state.students.filter(s => s.id !== editingStudentKey);
+            if (!editingStudentId) return;
+            state.students = state.students.filter(s => s.id !== editingStudentId);
             saveState();
             closeEditStudent();
-            renderRoster();
-            updateAlertBadge();
-            showToast('Student removed');
+            renderAll();
         }
 
-        function saveSettingsFromUI() {
-            const syncToggle = document.getElementById('syncEnabledToggle');
-            const webhookInput = document.getElementById('webhookUrlInput');
-            const goalInput = document.getElementById('weeklyGoalInput');
-            const minPagesInput = document.getElementById('minPagesAlertInput');
-            const staleInput = document.getElementById('staleDaysInput');
+        // =====================================================================
+        // ALERTS TAB
+        // =====================================================================
+        function renderAlerts() {
+            const alerts = [];
+            const staleLimit = Number(state.settings.staleCheckInDays) || 3;
+            const minDelta = Number(state.settings.minPagesAlert) || 0;
 
-            state.settings = Object.assign({}, state.settings, {
-                syncEnabled: Boolean(syncToggle?.checked),
-                sheetWebhookUrl: (webhookInput?.value || '').trim() || DEFAULT_WEBHOOK,
-                weeklyGoalPages: Math.max(1, parseInt(goalInput?.value, 10) || 50),
-                minPagesAlert: Math.max(0, parseInt(minPagesInput?.value, 10) || 0),
-                staleCheckInDays: Math.max(0, parseInt(staleInput?.value, 10) || 3)
+            state.students.forEach(s => {
+                const latest = (s.logs && s.logs[0]) || null;
+                const stale = !s.lastCheckIn || daysSince(s.lastCheckIn) >= staleLimit;
+                const bigJump = latest && !latest.absent && (latest.delta > 120 || latest.delta < 0);
+                const lowProgress = latest && !latest.absent && minDelta > 0 && latest.delta < minDelta;
+
+                if (bigJump) {
+                    alerts.push({ student: s, reason: `Big page jump (${latest.delta > 0 ? '+' : ''}${latest.delta} pgs)` });
+                } else if (stale) {
+                    alerts.push({ student: s, reason: s.lastCheckIn ? `No check-in for ${daysSince(s.lastCheckIn)} days` : 'Never checked in' });
+                } else if (lowProgress) {
+                    alerts.push({ student: s, reason: `Low progress (+${latest.delta} pgs)` });
+                }
             });
 
+            const badge = document.getElementById('alertBadge');
+            badge.textContent = String(alerts.length);
+            badge.classList.toggle('hidden', alerts.length === 0);
+
+            const list = document.getElementById('alertsList');
+            if (!alerts.length) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-medium text-slate-500 border border-slate-100">No alerts right now.</div>`;
+                return;
+            }
+
+            list.innerHTML = alerts.map(item => {
+                const color = getClassColor(item.student.period);
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-extrabold text-slate-900">${escapeHtml(item.student.name)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${color.badge}">${escapeHtml(item.student.period)}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.reason)}</p>
+                        </div>
+                        <button type="button" onclick="activePeriod='${escapeHtml(item.student.period)}'; switchTab('roster'); openQuickLog('${item.student.id}');"
+                                class="px-3 py-1.5 bg-ios-blue text-white text-xs font-bold rounded-xl shrink-0">Log</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // INSIGHTS TAB
+        // =====================================================================
+        function renderInsights() {
+            const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
+
+            const topReaders = state.students
+                .map(s => {
+                    const weekLogs = (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent);
+                    const pages = weekLogs.reduce((sum, l) => sum + Math.max(0, Number(l.delta) || 0), 0);
+                    return { student: s, pages, count: weekLogs.length };
+                })
+                .filter(x => x.count >= 2)
+                .sort((a, b) => b.pages - a.pages)
+                .slice(0, 5);
+
+            document.getElementById('insightsTopReadersList').innerHTML = topReaders.length
+                ? topReaders.map((r, i) => {
+                    const color = getClassColor(r.student.period);
+                    return `
+                        <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
+                                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.student.name)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${color.badge}">${escapeHtml(r.student.period)}</span>
+                            </div>
+                            <span class="text-xs font-extrabold text-ios-blue shrink-0">${r.pages} pgs</span>
+                        </div>
+                    `;
+                }).join('')
+                : `<div class="text-xs text-slate-500">No students meet the 2-check-in threshold this week yet.</div>`;
+
+            document.getElementById('insightsVelocityList').innerHTML = state.classes.map(period => {
+                const roster = state.students.filter(s => s.period === period);
+                const total = roster.reduce((sum, s) => {
+                    const weekLogs = (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent);
+                    return sum + weekLogs.reduce((acc, l) => acc + Math.max(0, Number(l.delta) || 0), 0);
+                }, 0);
+                const avg = roster.length ? Math.round(total / roster.length) : 0;
+                const pct = Math.min(100, Math.round((avg / goal) * 100));
+                const color = getClassColor(period);
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span class="inline-flex items-center gap-1.5 text-slate-800">
+                                <span class="w-2.5 h-2.5 rounded-full ${color.dot}"></span>
+                                ${escapeHtml(period)}
+                            </span>
+                            <span class="text-slate-600">${avg} / ${goal} avg pgs</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${color.bar} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const buckets = { finishing: [], steady: [], slow: [], stalled: [] };
+            state.students.forEach(s => {
+                const remaining = Math.max(0, (s.totalPages || 250) - (s.currentPage || 0));
+                const logs = (s.logs || []).filter(l => !l.absent);
+                const avgLog = logs.length ? logs.reduce((a, b) => a + Math.max(0, Number(b.delta) || 0), 0) / logs.length : 0;
+                if (remaining <= 50) buckets.finishing.push(s.name);
+                if (avgLog >= 15) buckets.steady.push(s.name);
+                else if (avgLog >= 5) buckets.slow.push(s.name);
+                else buckets.stalled.push(s.name);
+            });
+
+            const totalStudents = Math.max(1, state.students.length);
+            const outerCircumference = 2 * Math.PI * 52;
+            const finishingDash = (buckets.finishing.length / totalStudents) * outerCircumference;
+
+            const paceItems = [
+                { key: 'finishing', label: 'Finished / Finishing Soon', sub: '≤ 50 pgs left', dot: 'bg-ios-green', names: buckets.finishing },
+                { key: 'steady', label: 'Steady Pace', sub: 'Avg 15+ pgs/log', dot: 'bg-ios-blue', names: buckets.steady },
+                { key: 'slow', label: 'Slow Pace', sub: 'Avg 5–14 pgs/log', dot: 'bg-ios-orange', names: buckets.slow },
+                { key: 'stalled', label: 'Stalled / No Logs', sub: '< 5 pgs/log or no logs', dot: 'bg-slate-400', names: buckets.stalled }
+            ];
+
+            document.getElementById('insightsPaceList').innerHTML = `
+                <div class="flex flex-col items-center py-2">
+                    <button type="button" onclick="togglePaceExpand('finishing')" class="relative focus:outline-none active:scale-95 transition" aria-label="Toggle student names for Finished / Finishing Soon">
+                        <svg class="w-36 h-36 -rotate-90" viewBox="0 0 130 130">
+                            <circle cx="65" cy="65" r="52" fill="none" stroke="#DCFCE7" stroke-width="11"/>
+                            <circle cx="65" cy="65" r="52" fill="none" stroke="#34C759" stroke-width="11"
+                                    stroke-dasharray="${finishingDash} ${outerCircumference}" stroke-linecap="round"/>
+                            <circle cx="65" cy="65" r="36" fill="none" stroke="#94A3B8" stroke-width="11"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-xl font-extrabold text-slate-900">${buckets.finishing.length}</span>
+                            <span class="text-[10px] font-bold text-ios-green uppercase">Finishing</span>
+                        </div>
+                    </button>
+                </div>
+                <div class="space-y-2">
+                    ${paceItems.map(p => {
+                        const open = expandedPaceKey === p.key;
+                        return `
+                            <button type="button" onclick="togglePaceExpand('${p.key}')"
+                                    class="w-full text-left p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
+                                        <span class="w-2.5 h-2.5 rounded-full ${p.dot}"></span>
+                                        ${escapeHtml(p.label)}
+                                    </span>
+                                    <span class="text-xs font-extrabold text-slate-900">${p.names.length}</span>
+                                </div>
+                                <div class="text-[11px] text-slate-500">${escapeHtml(p.sub)}</div>
+                                ${open ? `<div class="text-[11px] font-semibold text-slate-700 pt-1 border-t border-slate-200/70">${p.names.length ? escapeHtml(p.names.join(', ')) : 'None'}</div>` : ''}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            const bookMap = new Map();
+            state.students.forEach(s => {
+                const title = (s.book || '').trim();
+                if (!title) return;
+                const entry = bookMap.get(title) || { title, count: 0, pctSum: 0 };
+                entry.count += 1;
+                entry.pctSum += Math.min(100, Math.round(((s.currentPage || 0) / Math.max(1, s.totalPages || 250)) * 100));
+                bookMap.set(title, entry);
+            });
+            const books = Array.from(bookMap.values()).sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
+            const top4 = books.slice(0, 4);
+            const fifthCount = books[4] ? books[4].count : 0;
+            const tiedForFifth = fifthCount > 0 ? books.slice(4).filter(b => b.count === fifthCount).length : 0;
+
+            document.getElementById('insightsBooksList').innerHTML = top4.length
+                ? top4.map(b => {
+                    const avgPct = Math.round(b.pctSum / Math.max(1, b.count));
+                    return `
+                        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
+                            <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(b.title)}</div>
+                            <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
+                                <span>${b.count} ${b.count === 1 ? 'reader' : 'readers'}</span>
+                                <span>${avgPct}%</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('') + (tiedForFifth > 0
+                    ? `<div class="text-[11px] font-semibold text-slate-500 pt-1">${tiedForFifth} ${tiedForFifth === 1 ? 'book' : 'books'} tied for 5th</div>`
+                    : '')
+                : `<div class="text-xs text-slate-500">No books assigned yet.</div>`;
+        }
+
+        function togglePaceExpand(key) {
+            expandedPaceKey = expandedPaceKey === key ? null : key;
+            renderInsights();
+        }
+
+        // =====================================================================
+        // SETTINGS TAB
+        // =====================================================================
+        function renderSettingsUI() {
+            const list = document.getElementById('classesManagerList');
+            list.innerHTML = state.classes.map((period, idx) => {
+                const color = getClassColor(period);
+                return `
+                    <div draggable="true"
+                         ondragstart="draggedClassIndex = ${idx}"
+                         ondragover="event.preventDefault()"
+                         ondrop="handleClassDrop(${idx})"
+                         class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 cursor-grab active:cursor-grabbing">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span class="text-slate-400 text-xs font-bold select-none" aria-hidden="true">⋮⋮</span>
+                            <span class="w-3 h-3 rounded-full ${color.dot} shrink-0"></span>
+                            <span onclick="startInlineRenameClass(this, ${idx})"
+                                  title="Click to rename"
+                                  class="text-xs font-bold text-slate-800 truncate cursor-text px-1.5 py-0.5 rounded-md hover:bg-white hover:ring-1 hover:ring-slate-200">${escapeHtml(period)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="deleteClassPeriod(${idx})"
+                                    class="p-1.5 text-ios-red hover:bg-red-50 rounded-lg" aria-label="Delete ${escapeHtml(period)}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const bulkSelect = document.getElementById('bulkPeriodSelect');
+            bulkSelect.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (state.classes.includes(activePeriod)) {
+                bulkSelect.value = activePeriod;
+            }
+
+            document.getElementById('syncEnabledToggle').checked = Boolean(state.settings.syncEnabled);
+            document.getElementById('webhookUrlInput').value = state.settings.webhookUrl || '';
+            document.getElementById('weeklyGoalInput').value = state.settings.weeklyGoalPages ?? 50;
+            document.getElementById('minPagesAlertInput').value = state.settings.minPagesAlert ?? 0;
+            document.getElementById('staleDaysInput').value = state.settings.staleCheckInDays ?? 3;
+        }
+
+        function handleClassDrop(targetIndex) {
+            if (draggedClassIndex === null || draggedClassIndex === targetIndex) return;
+            const [moved] = state.classes.splice(draggedClassIndex, 1);
+            state.classes.splice(targetIndex, 0, moved);
+            draggedClassIndex = null;
             saveState();
-            renderRoster();
-            updateAlertBadge();
+            renderAll();
+        }
+
+        function startInlineRenameClass(spanEl, index) {
+            const current = state.classes[index];
+            if (!current || !spanEl) return;
+            const row = spanEl.closest('[draggable="true"]');
+            if (row) row.draggable = false;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = current;
+            input.setAttribute('aria-label', `Rename ${current}`);
+            input.className = 'w-full min-w-0 bg-white text-xs font-bold text-slate-900 rounded-md px-2 py-1 border border-ios-blue/50 focus:outline-none';
+
+            let finished = false;
+            const commit = () => {
+                if (finished) return;
+                finished = true;
+                renameClassPeriod(index, input.value);
+            };
+
+            input.addEventListener('blur', commit);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commit();
+                } else if (e.key === 'Escape') {
+                    finished = true;
+                    renderSettingsUI();
+                }
+            });
+
+            spanEl.replaceWith(input);
+            input.focus();
+            input.select();
+        }
+
+        function moveClassPeriod(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= state.classes.length) return;
+            const [moved] = state.classes.splice(index, 1);
+            state.classes.splice(target, 0, moved);
+            saveState();
+            renderAll();
         }
 
         function addClassPeriod() {
             const input = document.getElementById('newClassInput');
-            const name = (input?.value || '').trim();
-            if (!name) {
-                showToast('Enter a class name');
-                return;
-            }
-            if (state.classes.includes(name)) {
-                showToast('Class already exists');
-                return;
-            }
+            const name = input.value.trim();
+            if (!name || state.classes.includes(name)) return;
             state.classes.push(name);
-            if (!state.selectedPeriod) state.selectedPeriod = name;
-            if (input) input.value = '';
+            input.value = '';
             saveState();
-            renderSettingsUI();
-            renderPeriodBar();
+            renderAll();
         }
 
-        function removeClassPeriod(index) {
-            if (state.classes.length <= 1) {
-                showToast('Keep at least one class');
+        function renameClassPeriod(index, nextName) {
+            const trimmed = String(nextName || '').trim();
+            const current = state.classes[index];
+            if (!current) return;
+            if (!trimmed || trimmed === current || state.classes.includes(trimmed)) {
+                renderSettingsUI();
                 return;
             }
+            state.classes[index] = trimmed;
+            state.students.forEach(s => {
+                if (s.period === current) s.period = trimmed;
+            });
+            if (activePeriod === current) activePeriod = trimmed;
+            saveState();
+            renderAll();
+        }
+
+        function deleteClassPeriod(index) {
+            if (state.classes.length <= 1) return;
             const removed = state.classes[index];
             state.classes.splice(index, 1);
-            if (state.selectedPeriod === removed) {
-                state.selectedPeriod = state.classes[0] || '';
-            }
+            const fallback = state.classes[0];
+            state.students.forEach(s => {
+                if (s.period === removed) s.period = fallback;
+            });
+            if (activePeriod === removed) activePeriod = fallback;
             saveState();
-            renderSettingsUI();
-            renderPeriodBar();
-            renderRoster();
+            renderAll();
         }
 
-        function reorderClassPeriod(targetIndex) {
-            if (draggedClassIndex === null || draggedClassIndex === targetIndex) return;
-            const moved = state.classes.splice(draggedClassIndex, 1)[0];
-            state.classes.splice(targetIndex, 0, moved);
-            draggedClassIndex = null;
+        function saveSettingsFromUI() {
+            state.settings.syncEnabled = document.getElementById('syncEnabledToggle').checked;
+            state.settings.webhookUrl = document.getElementById('webhookUrlInput').value.trim();
+            state.settings.weeklyGoalPages = Math.max(1, Number(document.getElementById('weeklyGoalInput').value) || 50);
+            state.settings.minPagesAlert = Math.max(0, Number(document.getElementById('minPagesAlertInput').value) || 0);
+            state.settings.staleCheckInDays = Math.max(0, Number(document.getElementById('staleDaysInput').value) || 0);
             saveState();
-            renderSettingsUI();
-            renderPeriodBar();
+            renderRoster();
+            renderAlerts();
+            renderInsights();
+        }
+
+        function bulkAddStudents() {
+            const period = document.getElementById('bulkPeriodSelect').value || state.classes[0] || 'Period 4';
+            const lines = document.getElementById('bulkNamesInput').value
+                .split(/\r?\n/)
+                .map(n => capitalizeWords(n.trim()))
+                .filter(Boolean);
+            if (!lines.length) return;
+            lines.forEach((name, i) => {
+                state.students.push({
+                    id: `stu_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+                    name,
+                    period,
+                    book: '',
+                    isbn: '',
+                    currentPage: 0,
+                    totalPages: 250,
+                    lastCheckIn: null,
+                    absentDate: null,
+                    logs: []
+                });
+            });
+            document.getElementById('bulkNamesInput').value = '';
+            activePeriod = period;
+            saveState();
+            renderAll();
+        }
+
+        // =====================================================================
+        // BACKUP & RESTORE
+        // =====================================================================
+        function setBackupStatus(msg, isError = false) {
+            const el = document.getElementById('backupStatusText');
+            if (!el) return;
+            el.textContent = msg;
+            el.className = `text-[11px] font-semibold ${isError ? 'text-ios-red' : 'text-ios-green'}`;
+            el.classList.remove('hidden');
+        }
+
+        function exportBackupJson() {
+            try {
+                const payload = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    state
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `reading-tracker-backup-${todayIso()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                setBackupStatus('Backup downloaded.');
+            } catch (err) {
+                console.error('Export backup failed:', err);
+                setBackupStatus('Could not export backup.', true);
+            }
         }
 
         function importBackupJson(event) {
             const file = event?.target?.files?.[0];
             if (!file) return;
-
             const reader = new FileReader();
             reader.onload = () => {
                 try {
-                    const raw = JSON.parse(String(reader.result || ''));
-                    const data = raw && typeof raw === 'object'
-                        ? (raw.state && typeof raw.state === 'object'
-                            ? raw.state
-                            : (raw.data && typeof raw.data === 'object' ? raw.data : raw))
-                        : null;
-
-                    const studentsSource = Array.isArray(data?.students)
-                        ? data.students
-                        : (Array.isArray(data?.roster) ? data.roster : null);
-
-                    if (!data || !studentsSource) {
-                        showToast('Invalid backup file');
-                        return;
-                    }
-
-                    const normalizedStudents = studentsSource
-                        .filter(s => s && typeof s === 'object')
-                        .map((s, idx) => ({
-                            id: String(s.id || `s_restore_${idx}_${Date.now()}`),
-                            name: String(s.name || 'Unnamed Student').trim(),
-                            period: String(s.period || data.selectedPeriod || defaultState.classes[0]),
-                            book: String(s.book || 'No book assigned'),
-                            currentPage: Math.max(0, Number(s.currentPage) || 0),
-                            totalPages: Math.max(1, Number(s.totalPages) || 250),
-                            lastCheckIn: String(s.lastCheckIn || ''),
-                            logs: Array.isArray(s.logs) ? s.logs : [],
-                            needsNewBook: Boolean(s.needsNewBook)
-                        }));
-
-                    const rawClasses = Array.isArray(data.classes) && data.classes.length
-                        ? data.classes
-                        : (Array.isArray(data.periods) && data.periods.length
-                            ? data.periods
-                            : Array.from(new Set(normalizedStudents.map(s => s.period).filter(Boolean))));
-                    const finalClasses = rawClasses.length
-                        ? Array.from(new Set(rawClasses.map(c => String(c).trim()).filter(Boolean)))
-                        : defaultState.classes.slice();
-                    const selectedPeriod = finalClasses.includes(data.selectedPeriod)
-                        ? data.selectedPeriod
-                        : finalClasses[0];
-                    const settings = Object.assign({}, defaultState.settings, data.settings || {});
-
-                    state = {
-                        classes: finalClasses,
-                        selectedPeriod,
-                        settings,
-                        students: normalizedStudents
-                    };
-
+                    const parsed = JSON.parse(String(reader.result || '{}'));
+                    state = normalizeBackupState(parsed);
+                    activePeriod = state.classes[0] || 'Period 4';
+                    document.getElementById('classSummaryBanner').classList.add('hidden');
                     saveState();
-                    try {
-                        localStorage.removeItem(COMPLETE_KEY);
-                    } catch (_) {}
-                    renderSettingsUI();
-                    renderRoster();
-                    renderInsights();
-                    renderAlerts();
-                    updateAlertBadge();
-                    showToast(`Restored ${state.students.length} students`);
+                    renderAll();
+                    setBackupStatus(`Restored ${state.students.length} students across ${state.classes.length} classes.`);
                 } catch (err) {
-                    console.error('Import backup error:', err);
-                    showToast('Could not restore backup');
+                    console.error('Restore backup failed:', err);
+                    setBackupStatus('Invalid backup JSON file.', true);
                 } finally {
-                    if (event?.target) event.target.value = '';
+                    event.target.value = '';
                 }
             };
             reader.onerror = () => {
-                showToast('Failed to read backup file');
-                if (event?.target) event.target.value = '';
+                setBackupStatus('Could not read selected file.', true);
+                event.target.value = '';
             };
             reader.readAsText(file);
         }
 
-        // Initial render
-        switchTab('roster');
+        // =====================================================================
+        // BARCODE SCANNER
+        // =====================================================================
+        async function openBarcodeScanner() {
+            const modal = document.getElementById('scannerModal');
+            const status = document.getElementById('scannerStatus');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            status.textContent = 'Starting camera...';
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                status.textContent = 'Camera access is not available on this device.';
+                return;
+            }
+
+            try {
+                scannerStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                const video = document.getElementById('scannerVideo');
+                video.srcObject = scannerStream;
+                await video.play();
+
+                if ('BarcodeDetector' in window) {
+                    const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+                    status.textContent = 'Align ISBN barcode inside the green line...';
+                    scannerTimer = setInterval(async () => {
+                        try {
+                            const barcodes = await detector.detect(video);
+                            if (barcodes && barcodes.length) {
+                                const rawValue = String(barcodes[0].rawValue || '').trim();
+                                if (rawValue) {
+                                    status.textContent = `Found ISBN ${rawValue} — looking up title...`;
+                                    await lookupBookByIsbn(rawValue);
+                                    closeBarcodeScanner();
+                                }
+                            }
+                        } catch (_) {}
+                    }, 500);
+                } else {
+                    status.textContent = 'BarcodeDetector not supported in this browser; enter book title manually.';
+                }
+            } catch (err) {
+                console.error('Scanner error:', err);
+                status.textContent = 'Unable to open camera. Check permissions.';
+            }
+        }
+
+        async function lookupBookByIsbn(isbn) {
+            try {
+                const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&format=json&jscmd=data`);
+                const data = await res.json();
+                const book = data[`ISBN:${isbn}`];
+                if (book?.title) {
+                    document.getElementById('editBookInput').value = book.title;
+                }
+                if (book?.number_of_pages) {
+                    document.getElementById('editTotalPagesInput').value = book.number_of_pages;
+                }
+            } catch (err) {
+                console.error('ISBN lookup failed:', err);
+            }
+        }
+
+        function closeBarcodeScanner() {
+            if (scannerTimer) {
+                clearInterval(scannerTimer);
+                scannerTimer = null;
+            }
+            if (scannerStream) {
+                scannerStream.getTracks().forEach(t => t.stop());
+                scannerStream = null;
+            }
+            const video = document.getElementById('scannerVideo');
+            if (video) video.srcObject = null;
+            const modal = document.getElementById('scannerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // =====================================================================
+        // RENDER ORCHESTRATION
+        // =====================================================================
+        function renderAll() {
+            renderRoster();
+            renderAlerts();
+            renderInsights();
+            renderSettingsUI();
+        }
+
+        renderAll();
     </script>
 </body>
 </html>
