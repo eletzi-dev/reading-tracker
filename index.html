@@ -11,6 +11,28 @@
     <meta name="apple-mobile-web-app-title" content="Reading">
     <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0-32 4-44 14'/%3E%3C/svg%3E">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <script>
+        (function () {
+            try {
+                const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='#007AFF'/><path fill='none' stroke='#FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0 32-4 44-14'/></svg>";
+                const img = new Image();
+                img.onload = function () {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 180;
+                        canvas.height = 180;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) return;
+                        ctx.drawImage(img, 0, 0, 180, 180);
+                        const pngUrl = canvas.toDataURL('image/png');
+                        const link = document.getElementById('appleTouchIconLink');
+                        if (link && pngUrl) link.href = pngUrl;
+                    } catch (_) {}
+                };
+                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            } catch (_) {}
+        })();
+    </script>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -447,7 +469,7 @@
                     { id: 'stu_sample_1', name: 'Maya Lin', period: 'Period 4', book: 'The Outsiders', isbn: '', currentPage: 142, totalPages: 180, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_1', date: today, page: 142, delta: 24, note: 'Excellent!', absent: false }] },
                     { id: 'stu_sample_2', name: "Liam O'Connor", period: 'Period 4', book: 'Long Way Down', isbn: '', currentPage: 265, totalPages: 306, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_2', date: today, page: 265, delta: 35, note: '', absent: false }] },
                     { id: 'stu_sample_3', name: 'Sofia Patel', period: 'Period 5', book: 'Percy Jackson', isbn: '', currentPage: 330, totalPages: 377, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_3', date: today, page: 330, delta: 28, note: '', absent: false }] },
-                    { id: 'stu_sample_4', name: 'Noah Brooks', period: 'Period 6', book: 'Monster', isbn: '', currentPage: 90, totalPages: 281, lastCheckIn: null, absentDate: null, logs: [] },
+                    { id: 'stu_sample_4', name: 'Noah Brooks', period: 'Period 6', book: 'Monster', isbn: '', currentPage: 90, totalPages: 281, lastCheckIn: null, absentDate: today, logs: [{ id: 'log_4', date: today, page: 90, delta: 0, note: 'Absent', absent: true }] },
                     { id: 'stu_sample_5', name: 'Elena Gomez', period: 'Period 9', book: 'Booked', isbn: '', currentPage: 180, totalPages: 320, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_5', date: today, page: 180, delta: 20, note: '', absent: false }] }
                 ]
             };
@@ -591,6 +613,9 @@
                     : needsCheckIn
                         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Needs Check-In</span>`
                         : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">Checked In</span>`;
+                const absentNotice = isAbsentToday
+                    ? `<div class="text-[11px] font-semibold text-slate-600 bg-slate-100 rounded-xl px-2.5 py-1.5">Marked absent today (${escapeHtml(today)})</div>`
+                    : '';
                 return `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
