@@ -9,12 +9,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Reading">
-    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0-32 4-44 14'/%3E%3C/svg%3E">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0-32 4-44 14'/%3E%3C/svg%3E">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 50v94M90 50c-16.5-12.75-36-18.75-56.25-18.75v93.75c20.25 0 39.75 6 56.25 18.75M90 50c16.5-12.75 36-18.75 56.25-18.75v93.75c-20.25 0-39.75 6-56.25 18.75'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 50v94M90 50c-16.5-12.75-36-18.75-56.25-18.75v93.75c20.25 0 39.75 6 56.25 18.75M90 50c16.5-12.75 36-18.75 56.25-18.75v93.75c-20.25 0-39.75 6-56.25 18.75'/%3E%3C/svg%3E">
     <script>
         (function () {
             try {
-                const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='#007AFF'/><path fill='none' stroke='#FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 54v76M90 54c-12-10-28-14-44-14v76c16 0 32 4 44 14M90 54c12-10 28-14 44-14v76c16 0 32-4 44-14'/></svg>";
+                const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='#007AFF'/><path fill='none' stroke='#FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round' d='M90 50v94M90 50c-16.5-12.75-36-18.75-56.25-18.75v93.75c20.25 0 39.75 6 56.25 18.75M90 50c16.5-12.75 36-18.75 56.25-18.75v93.75c-20.25 0-39.75 6-56.25 18.75'/></svg>";
                 const img = new Image();
                 img.onload = function () {
                     try {
@@ -130,7 +130,7 @@
         <section id="tab-insights" class="hidden space-y-4">
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
-                    <h2 class="text-sm font-bold text-slate-900">Teacher Dashboard</h2>
+                    <h2 class="text-sm font-bold text-slate-900">Dashboard</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Live summary across all classes and the last 7 days.</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -1453,8 +1453,20 @@
                 booksMap.set(title, entry);
             });
             const books = Array.from(booksMap.values()).sort((a, b) => b.readers - a.readers || a.title.localeCompare(b.title));
-            document.getElementById('insightsBooksList').innerHTML = books.length
-                ? books.map(b => {
+            let booksHtml = `<div class="text-xs text-slate-500">No books assigned yet.</div>`;
+            if (books.length) {
+                const topFive = books.slice(0, 5);
+                let tieNotice = '';
+                if (books.length > 5) {
+                    const cutoff = books[4].readers;
+                    const tiedCount = books.filter(b => b.readers === cutoff).length;
+                    const tiedAboveCutoff = books.slice(0, 5).filter(b => b.readers > cutoff).length;
+                    const tiedAtCutoffInTop5 = 5 - tiedAboveCutoff;
+                    if (tiedCount > tiedAtCutoffInTop5) {
+                        tieNotice = `<div class="text-[11px] font-medium text-slate-500 pb-1">${tiedCount} books tied at ${cutoff} ${cutoff === 1 ? 'reader' : 'readers'}.</div>`;
+                    }
+                }
+                booksHtml = tieNotice + topFive.map(b => {
                     const avgPct = Math.round(b.pctSum / b.readers);
                     return `
                         <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
@@ -1465,8 +1477,9 @@
                             <span class="text-xs font-extrabold text-slate-700 shrink-0">${avgPct}%</span>
                         </div>
                     `;
-                }).join('')
-                : `<div class="text-xs text-slate-500">No books assigned yet.</div>`;
+                }).join('');
+            }
+            document.getElementById('insightsBooksList').innerHTML = booksHtml;
         }
 
         function renderSettingsUI() {
