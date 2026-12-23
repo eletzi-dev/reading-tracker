@@ -144,7 +144,7 @@
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Manage Classes</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Drag or use arrows to reorder, or add/remove periods.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Drag to reorder, click a name to rename, or add/remove periods.</p>
                 </div>
                 <div id="classesManagerList" class="space-y-2"></div>
                 <div class="flex gap-2 pt-1">
@@ -413,9 +413,6 @@
     </div>
 
     <script>
-        // =====================================================================
-        // STORAGE, DEFAULTS & STATE
-        // =====================================================================
         const STORAGE_KEY = 'reading_tracker_state_v1';
         const DEFAULT_CLASSES = ['Period 4', 'Period 5', 'Period 6', 'Period 9'];
         const CLASS_PALETTES = [
@@ -447,66 +444,11 @@
                     staleCheckInDays: 3
                 },
                 students: [
-                    {
-                        id: 'stu_sample_1',
-                        name: 'Maya Lin',
-                        period: 'Period 4',
-                        book: 'The Outsiders',
-                        isbn: '',
-                        currentPage: 142,
-                        totalPages: 180,
-                        lastCheckIn: today,
-                        absentDate: null,
-                        logs: [{ id: 'log_1', date: today, page: 142, delta: 24, note: 'Excellent!', absent: false }]
-                    },
-                    {
-                        id: 'stu_sample_2',
-                        name: 'Liam O\'Connor',
-                        period: 'Period 4',
-                        book: 'Long Way Down',
-                        isbn: '',
-                        currentPage: 265,
-                        totalPages: 306,
-                        lastCheckIn: today,
-                        absentDate: null,
-                        logs: [{ id: 'log_2', date: today, page: 265, delta: 35, note: '', absent: false }]
-                    },
-                    {
-                        id: 'stu_sample_3',
-                        name: 'Sofia Patel',
-                        period: 'Period 5',
-                        book: 'Percy Jackson',
-                        isbn: '',
-                        currentPage: 330,
-                        totalPages: 377,
-                        lastCheckIn: today,
-                        absentDate: null,
-                        logs: [{ id: 'log_3', date: today, page: 330, delta: 28, note: '', absent: false }]
-                    },
-                    {
-                        id: 'stu_sample_4',
-                        name: 'Noah Brooks',
-                        period: 'Period 6',
-                        book: 'Monster',
-                        isbn: '',
-                        currentPage: 90,
-                        totalPages: 281,
-                        lastCheckIn: null,
-                        absentDate: null,
-                        logs: []
-                    },
-                    {
-                        id: 'stu_sample_5',
-                        name: 'Elena Gomez',
-                        period: 'Period 9',
-                        book: 'Booked',
-                        isbn: '',
-                        currentPage: 180,
-                        totalPages: 320,
-                        lastCheckIn: today,
-                        absentDate: null,
-                        logs: [{ id: 'log_5', date: today, page: 180, delta: 20, note: '', absent: false }]
-                    }
+                    { id: 'stu_sample_1', name: 'Maya Lin', period: 'Period 4', book: 'The Outsiders', isbn: '', currentPage: 142, totalPages: 180, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_1', date: today, page: 142, delta: 24, note: 'Excellent!', absent: false }] },
+                    { id: 'stu_sample_2', name: "Liam O'Connor", period: 'Period 4', book: 'Long Way Down', isbn: '', currentPage: 265, totalPages: 306, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_2', date: today, page: 265, delta: 35, note: '', absent: false }] },
+                    { id: 'stu_sample_3', name: 'Sofia Patel', period: 'Period 5', book: 'Percy Jackson', isbn: '', currentPage: 330, totalPages: 377, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_3', date: today, page: 330, delta: 28, note: '', absent: false }] },
+                    { id: 'stu_sample_4', name: 'Noah Brooks', period: 'Period 6', book: 'Monster', isbn: '', currentPage: 90, totalPages: 281, lastCheckIn: null, absentDate: null, logs: [] },
+                    { id: 'stu_sample_5', name: 'Elena Gomez', period: 'Period 9', book: 'Booked', isbn: '', currentPage: 180, totalPages: 320, lastCheckIn: today, absentDate: null, logs: [{ id: 'log_5', date: today, page: 180, delta: 20, note: '', absent: false }] }
                 ]
             };
         }
@@ -524,8 +466,7 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (!raw) return createDefaultState();
-                const parsed = JSON.parse(raw);
-                return normalizeBackupState(parsed);
+                return normalizeBackupState(JSON.parse(raw));
             } catch (err) {
                 console.error('Failed to load state:', err);
                 return createDefaultState();
@@ -545,11 +486,9 @@
             const src = (raw && typeof raw === 'object')
                 ? (raw.state && typeof raw.state === 'object' ? raw.state : (raw.data && typeof raw.data === 'object' ? raw.data : raw))
                 : {};
-
             const classes = Array.isArray(src.classes) && src.classes.length
                 ? src.classes.map(c => String(c).trim()).filter(Boolean)
                 : [...base.classes];
-
             const settings = {
                 syncEnabled: Boolean(src.settings?.syncEnabled),
                 webhookUrl: String(src.settings?.webhookUrl || ''),
@@ -557,7 +496,6 @@
                 minPagesAlert: Math.max(0, Number(src.settings?.minPagesAlert) || 0),
                 staleCheckInDays: Math.max(0, Number(src.settings?.staleCheckInDays ?? 3))
             };
-
             const students = Array.isArray(src.students)
                 ? src.students.map((s, idx) => ({
                     id: String(s.id || `stu_${Date.now()}_${idx}`),
@@ -572,28 +510,19 @@
                     logs: Array.isArray(s.logs) ? s.logs : []
                 }))
                 : [];
-
             return { classes, settings, students };
         }
 
-        // =====================================================================
-        // HELPERS
-        // =====================================================================
         function daysSince(isoDate) {
             if (!isoDate) return Infinity;
             const parsed = new Date(isoDate);
             if (Number.isNaN(parsed.getTime())) return Infinity;
             const now = new Date();
-            const diffMs = now.setHours(0, 0, 0, 0) - new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
-            return Math.max(0, Math.floor(diffMs / 86400000));
+            return Math.max(0, Math.floor((now.setHours(0, 0, 0, 0) - new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime()) / 86400000));
         }
 
         function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
         function capitalizeWords(str) {
@@ -601,14 +530,11 @@
         }
 
         function capitalizeWordsInput(el) {
-            const start = el.selectionStart;
-            const end = el.selectionEnd;
+            const start = el.selectionStart, end = el.selectionEnd;
             const next = capitalizeWords(el.value);
             if (next !== el.value) {
                 el.value = next;
-                if (typeof start === 'number' && typeof end === 'number') {
-                    el.setSelectionRange(start, end);
-                }
+                if (typeof start === 'number' && typeof end === 'number') el.setSelectionRange(start, end);
             }
         }
 
@@ -621,9 +547,6 @@
             return state.students.find(s => s.id === id) || null;
         }
 
-        // =====================================================================
-        // NAVIGATION
-        // =====================================================================
         function switchTab(tabName) {
             ['roster', 'alerts', 'insights', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
@@ -632,27 +555,13 @@
             renderAll();
         }
 
-        // =====================================================================
-        // ROSTER & CHECK-INS
-        // =====================================================================
         function renderPeriodBar() {
             const bar = document.getElementById('periodBar');
-            if (!state.classes.includes(activePeriod)) {
-                activePeriod = state.classes[0] || '';
-            }
+            if (!state.classes.includes(activePeriod)) activePeriod = state.classes[0] || '';
             bar.innerHTML = state.classes.map(period => {
                 const isActive = period === activePeriod;
                 const color = getClassColor(period);
-                return `
-                    <button type="button" onclick="activePeriod='${escapeHtml(period)}'; renderAll();"
-                            class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
-                                isActive
-                                    ? `${color.bar} text-white border-transparent shadow-sm`
-                                    : `bg-white text-slate-700 border-slate-200`
-                            }">
-                        ${escapeHtml(period)}
-                    </button>
-                `;
+                return `<button type="button" onclick="activePeriod='${escapeHtml(period)}'; renderAll();" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${isActive ? `${color.bar} text-white border-transparent shadow-sm` : 'bg-white text-slate-700 border-slate-200'}">${escapeHtml(period)}</button>`;
             }).join('');
         }
 
@@ -661,37 +570,27 @@
             const list = document.getElementById('rosterList');
             const students = state.students.filter(s => s.period === activePeriod);
             const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
-
-            const totalWeeklyPages = students.reduce((sum, s) => {
-                const weekLogs = (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent);
-                return sum + weekLogs.reduce((acc, l) => acc + Math.max(0, Number(l.delta) || 0), 0);
-            }, 0);
+            const totalWeeklyPages = students.reduce((sum, s) => sum + (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent).reduce((acc, l) => acc + Math.max(0, Number(l.delta) || 0), 0), 0);
             const totalTarget = Math.max(1, students.length * goal);
             const pct = Math.min(100, Math.round((totalWeeklyPages / totalTarget) * 100));
-
             document.getElementById('classGoalPct').textContent = `${pct}%`;
             document.getElementById('classGoalBar').style.width = `${pct}%`;
             document.getElementById('classGoalPages').textContent = `${totalWeeklyPages} / ${totalTarget} pgs this week`;
             document.getElementById('classGoalTarget').textContent = `Goal: ${goal} pgs/student/wk`;
-
             if (!students.length) {
                 list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-medium text-slate-500 border border-slate-100">No students in ${escapeHtml(activePeriod)} yet.</div>`;
                 return;
             }
-
             const today = todayIso();
             list.innerHTML = students.map(s => {
                 const pctBook = Math.min(100, Math.round(((s.currentPage || 0) / Math.max(1, s.totalPages || 250)) * 100));
                 const isAbsentToday = s.absentDate === today;
-                const staleDays = daysSince(s.lastCheckIn);
-                const needsCheckIn = !isAbsentToday && (!s.lastCheckIn || staleDays >= state.settings.staleCheckInDays);
-
+                const needsCheckIn = !isAbsentToday && (!s.lastCheckIn || daysSince(s.lastCheckIn) >= state.settings.staleCheckInDays);
                 const statusBadge = isAbsentToday
                     ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Absent</span>`
                     : needsCheckIn
                         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Needs Check-In</span>`
                         : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">Checked In</span>`;
-
                 return `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
@@ -707,15 +606,9 @@
                                 <button type="button" onclick="openQuickLog('${s.id}')" class="px-3 py-1.5 bg-ios-blue text-white text-[11px] font-bold rounded-xl">Log</button>
                             </div>
                         </div>
-                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full bg-ios-green rounded-full" style="width: ${pctBook}%"></div>
-                        </div>
-                        <div class="flex justify-between text-[11px] font-medium text-slate-500">
-                            <span>Page ${s.currentPage || 0} / ${s.totalPages || 250}</span>
-                            <span>${pctBook}%</span>
-                        </div>
-                    </div>
-                `;
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-ios-green rounded-full" style="width: ${pctBook}%"></div></div>
+                        <div class="flex justify-between text-[11px] font-medium text-slate-500"><span>Page ${s.currentPage || 0} / ${s.totalPages || 250}</span><span>${pctBook}%</span></div>
+                    </div>`;
             }).join('');
         }
 
@@ -749,20 +642,9 @@
             el.value = (el.value === '0' ? '' : el.value) + d;
         }
 
-        function clearQuickPageInput() {
-            const el = document.getElementById('quickPageInput');
-            el.value = '0';
-        }
-
-        function backspaceQuickPageInput() {
-            const el = document.getElementById('quickPageInput');
-            el.value = el.value.slice(0, -1) || '0';
-        }
-
-        function applyConferenceQuickNote(note) {
-            const el = document.getElementById('quickNoteInput');
-            el.value = el.value ? `${el.value}; ${note}` : note;
-        }
+        function clearQuickPageInput() { document.getElementById('quickPageInput').value = '0'; }
+        function backspaceQuickPageInput() { const el = document.getElementById('quickPageInput'); el.value = el.value.slice(0, -1) || '0'; }
+        function applyConferenceQuickNote(note) { const el = document.getElementById('quickNoteInput'); el.value = el.value ? `${el.value}; ${note}` : note; }
 
         function markQuickLogFinished() {
             const s = getStudentById(activeStudentKey);
@@ -778,18 +660,10 @@
             const s = getStudentById(activeStudentKey);
             if (!s) return null;
             const today = todayIso();
-
             if (options.absent) {
                 s.absentDate = today;
                 s.logs = s.logs || [];
-                s.logs.unshift({
-                    id: `log_${Date.now()}`,
-                    date: today,
-                    page: s.currentPage || 0,
-                    delta: 0,
-                    note: 'Absent',
-                    absent: true
-                });
+                s.logs.unshift({ id: `log_${Date.now()}`, date: today, page: s.currentPage || 0, delta: 0, note: 'Absent', absent: true });
             } else {
                 const nextPage = Math.max(0, Number(document.getElementById('quickPageInput').value) || 0);
                 const delta = nextPage - (Number(s.currentPage) || 0);
@@ -798,83 +672,49 @@
                 s.lastCheckIn = today;
                 s.absentDate = null;
                 s.logs = s.logs || [];
-                s.logs.unshift({
-                    id: `log_${Date.now()}`,
-                    date: today,
-                    page: nextPage,
-                    delta,
-                    note,
-                    absent: false
-                });
+                s.logs.unshift({ id: `log_${Date.now()}`, date: today, page: nextPage, delta, note, absent: false });
             }
-
             saveState();
             postToWebhook(s);
             return s;
         }
 
-        function saveQuickLog() {
-            commitQuickLog({ absent: false });
-            closeQuickLog();
-            renderAll();
-        }
+        function saveQuickLog() { commitQuickLog({ absent: false }); closeQuickLog(); renderAll(); }
 
         function absentAndNextQuickLog() {
             const current = commitQuickLog({ absent: true });
             if (!current) return;
             const periodStudents = state.students.filter(s => s.period === current.period);
-            const idx = periodStudents.findIndex(s => s.id === current.id);
-            const next = periodStudents[idx + 1] || null;
+            const next = periodStudents[periodStudents.findIndex(s => s.id === current.id) + 1] || null;
             renderAll();
-            if (next) {
-                openQuickLog(next.id);
-            } else {
-                closeQuickLog();
-                document.getElementById('classSummaryBanner').classList.remove('hidden');
-            }
+            if (next) openQuickLog(next.id); else { closeQuickLog(); document.getElementById('classSummaryBanner').classList.remove('hidden'); }
         }
 
         function saveAndNextQuickLog() {
             const current = commitQuickLog({ absent: false });
             if (!current) return;
             const periodStudents = state.students.filter(s => s.period === current.period);
-            const idx = periodStudents.findIndex(s => s.id === current.id);
-            const next = periodStudents[idx + 1] || null;
+            const next = periodStudents[periodStudents.findIndex(s => s.id === current.id) + 1] || null;
             renderAll();
-            if (next) {
-                openQuickLog(next.id);
-            } else {
-                closeQuickLog();
-                document.getElementById('classSummaryBanner').classList.remove('hidden');
-            }
+            if (next) openQuickLog(next.id); else { closeQuickLog(); document.getElementById('classSummaryBanner').classList.remove('hidden'); }
         }
 
         function postToWebhook(student) {
             if (!state.settings.syncEnabled || !state.settings.webhookUrl) return;
             const latest = (student.logs && student.logs[0]) || {};
-            const payload = {
-                studentId: student.id,
-                name: student.name,
-                period: student.period,
-                book: student.book || '',
-                isbn: student.isbn || '',
-                totalPages: student.totalPages || 250,
-                page: latest.page ?? student.currentPage ?? 0,
-                delta: latest.delta ?? 0,
-                note: latest.note || '',
-                date: latest.date || todayIso()
-            };
             fetch(state.settings.webhookUrl, {
                 method: 'POST',
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    studentId: student.id, name: student.name, period: student.period,
+                    book: student.book || '', isbn: student.isbn || '', totalPages: student.totalPages || 250,
+                    page: latest.page ?? student.currentPage ?? 0, delta: latest.delta ?? 0,
+                    note: latest.note || '', date: latest.date || todayIso()
+                })
             }).catch(err => console.error('Webhook post failed:', err));
         }
 
-        // =====================================================================
-        // HISTORY & ADD/EDIT STUDENT
-        // =====================================================================
         function openHistory(studentId) {
             const s = getStudentById(studentId);
             if (!s) return;
@@ -882,28 +722,14 @@
             document.getElementById('historyBook').textContent = `${s.period} • ${s.book || 'No book'}`;
             const logs = s.logs || [];
             document.getElementById('historyList').innerHTML = logs.length
-                ? logs.map(l => `
-                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
-                        <div>
-                            <div class="text-xs font-bold text-slate-800">${escapeHtml(l.date || '')} • Page ${l.page ?? 0}</div>
-                            <div class="text-[11px] text-slate-500">${escapeHtml(l.note || (l.absent ? 'Absent' : 'Check-in'))}</div>
-                        </div>
-                        <span class="text-xs font-extrabold ${l.absent ? 'text-slate-500' : (l.delta >= 0 ? 'text-ios-green' : 'text-ios-red')}">
-                            ${l.absent ? 'ABS' : (l.delta >= 0 ? `+${l.delta}` : l.delta)}
-                        </span>
-                    </div>
-                `).join('')
+                ? logs.map(l => `<div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(l.date || '')} • Page ${l.page ?? 0}</div><div class="text-[11px] text-slate-500">${escapeHtml(l.note || (l.absent ? 'Absent' : 'Check-in'))}</div></div><span class="text-xs font-extrabold ${l.absent ? 'text-slate-500' : (l.delta >= 0 ? 'text-ios-green' : 'text-ios-red')}">${l.absent ? 'ABS' : (l.delta >= 0 ? `+${l.delta}` : l.delta)}</span></div>`).join('')
                 : `<div class="text-xs text-slate-500 text-center py-4">No check-in history yet.</div>`;
             const modal = document.getElementById('historyModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
-        function closeHistory() {
-            const modal = document.getElementById('historyModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
+        function closeHistory() { const m = document.getElementById('historyModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
         function openEditStudent(studentId) {
             editingStudentId = studentId;
@@ -914,22 +740,15 @@
             document.getElementById('editCurrentPageInput').value = s ? (s.currentPage || 0) : 0;
             document.getElementById('editTotalPagesInput').value = s ? (s.totalPages || 250) : 250;
             document.getElementById('deleteStudentBtn').classList.toggle('hidden', !s);
-
             const sel = document.getElementById('editPeriodSelect');
             sel.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             sel.value = s ? s.period : (activePeriod || state.classes[0] || '');
-
-            const modal = document.getElementById('editStudentModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const m = document.getElementById('editStudentModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
         }
 
-        function closeEditStudent() {
-            const modal = document.getElementById('editStudentModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            editingStudentId = null;
-        }
+        function closeEditStudent() { const m = document.getElementById('editStudentModal'); m.classList.add('hidden'); m.classList.remove('flex'); editingStudentId = null; }
 
         function saveStudentFromModal() {
             const name = capitalizeWords(document.getElementById('editNameInput').value.trim());
@@ -938,149 +757,65 @@
             const book = document.getElementById('editBookInput').value.trim();
             const currentPage = Math.max(0, Number(document.getElementById('editCurrentPageInput').value) || 0);
             const totalPages = Math.max(1, Number(document.getElementById('editTotalPagesInput').value) || 250);
-
             if (editingStudentId) {
                 const s = getStudentById(editingStudentId);
-                if (s) {
-                    s.name = name;
-                    s.period = period;
-                    s.book = book;
-                    s.currentPage = currentPage;
-                    s.totalPages = totalPages;
-                }
+                if (s) { Object.assign(s, { name, period, book, currentPage, totalPages }); }
             } else {
-                state.students.push({
-                    id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                    name,
-                    period,
-                    book,
-                    isbn: '',
-                    currentPage,
-                    totalPages,
-                    lastCheckIn: null,
-                    absentDate: null,
-                    logs: []
-                });
+                state.students.push({ id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name, period, book, isbn: '', currentPage, totalPages, lastCheckIn: null, absentDate: null, logs: [] });
             }
-            saveState();
-            closeEditStudent();
-            renderAll();
+            saveState(); closeEditStudent(); renderAll();
         }
 
         function deleteEditingStudent() {
             if (!editingStudentId) return;
             state.students = state.students.filter(s => s.id !== editingStudentId);
-            saveState();
-            closeEditStudent();
-            renderAll();
+            saveState(); closeEditStudent(); renderAll();
         }
 
-        // =====================================================================
-        // ALERTS TAB
-        // =====================================================================
         function renderAlerts() {
             const alerts = [];
             const staleLimit = Number(state.settings.staleCheckInDays) || 3;
             const minDelta = Number(state.settings.minPagesAlert) || 0;
-
             state.students.forEach(s => {
                 const latest = (s.logs && s.logs[0]) || null;
                 const stale = !s.lastCheckIn || daysSince(s.lastCheckIn) >= staleLimit;
                 const bigJump = latest && !latest.absent && (latest.delta > 120 || latest.delta < 0);
                 const lowProgress = latest && !latest.absent && minDelta > 0 && latest.delta < minDelta;
-
-                if (bigJump) {
-                    alerts.push({ student: s, reason: `Big page jump (${latest.delta > 0 ? '+' : ''}${latest.delta} pgs)` });
-                } else if (stale) {
-                    alerts.push({ student: s, reason: s.lastCheckIn ? `No check-in for ${daysSince(s.lastCheckIn)} days` : 'Never checked in' });
-                } else if (lowProgress) {
-                    alerts.push({ student: s, reason: `Low progress (+${latest.delta} pgs)` });
-                }
+                if (bigJump) alerts.push({ student: s, reason: `Big page jump (${latest.delta > 0 ? '+' : ''}${latest.delta} pgs)` });
+                else if (stale) alerts.push({ student: s, reason: s.lastCheckIn ? `No check-in for ${daysSince(s.lastCheckIn)} days` : 'Never checked in' });
+                else if (lowProgress) alerts.push({ student: s, reason: `Low progress (+${latest.delta} pgs)` });
             });
-
             const badge = document.getElementById('alertBadge');
             badge.textContent = String(alerts.length);
             badge.classList.toggle('hidden', alerts.length === 0);
-
             const list = document.getElementById('alertsList');
-            if (!alerts.length) {
-                list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-medium text-slate-500 border border-slate-100">No alerts right now.</div>`;
-                return;
-            }
-
-            list.innerHTML = alerts.map(item => {
-                const color = getClassColor(item.student.period);
-                return `
-                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-sm font-extrabold text-slate-900">${escapeHtml(item.student.name)}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${color.badge}">${escapeHtml(item.student.period)}</span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.reason)}</p>
-                        </div>
-                        <button type="button" onclick="activePeriod='${escapeHtml(item.student.period)}'; switchTab('roster'); openQuickLog('${item.student.id}');"
-                                class="px-3 py-1.5 bg-ios-blue text-white text-xs font-bold rounded-xl shrink-0">Log</button>
-                    </div>
-                `;
-            }).join('');
+            list.innerHTML = alerts.length
+                ? alerts.map(item => {
+                    const color = getClassColor(item.student.period);
+                    return `<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-extrabold text-slate-900">${escapeHtml(item.student.name)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${color.badge}">${escapeHtml(item.student.period)}</span></div><p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.reason)}</p></div><button type="button" onclick="activePeriod='${escapeHtml(item.student.period)}'; switchTab('roster'); openQuickLog('${item.student.id}');" class="px-3 py-1.5 bg-ios-blue text-white text-xs font-bold rounded-xl shrink-0">Log</button></div>`;
+                }).join('')
+                : `<div class="bg-white rounded-2xl p-6 text-center text-xs font-medium text-slate-500 border border-slate-100">No alerts right now.</div>`;
         }
 
-        // =====================================================================
-        // INSIGHTS TAB
-        // =====================================================================
         function renderInsights() {
             const goal = Math.max(1, Number(state.settings.weeklyGoalPages) || 50);
-
             const topReaders = state.students
                 .map(s => {
                     const weekLogs = (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent);
-                    const pages = weekLogs.reduce((sum, l) => sum + Math.max(0, Number(l.delta) || 0), 0);
-                    return { student: s, pages, count: weekLogs.length };
+                    return { student: s, pages: weekLogs.reduce((sum, l) => sum + Math.max(0, Number(l.delta) || 0), 0), count: weekLogs.length };
                 })
-                .filter(x => x.count >= 2)
-                .sort((a, b) => b.pages - a.pages)
-                .slice(0, 5);
-
+                .filter(x => x.count >= 2).sort((a, b) => b.pages - a.pages).slice(0, 5);
             document.getElementById('insightsTopReadersList').innerHTML = topReaders.length
-                ? topReaders.map((r, i) => {
-                    const color = getClassColor(r.student.period);
-                    return `
-                        <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
-                                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.student.name)}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${color.badge}">${escapeHtml(r.student.period)}</span>
-                            </div>
-                            <span class="text-xs font-extrabold text-ios-blue shrink-0">${r.pages} pgs</span>
-                        </div>
-                    `;
-                }).join('')
+                ? topReaders.map((r, i) => `<div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100"><div class="flex items-center gap-2.5 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span><span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.student.name)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${getClassColor(r.student.period).badge}">${escapeHtml(r.student.period)}</span></div><span class="text-xs font-extrabold text-ios-blue shrink-0">${r.pages} pgs</span></div>`).join('')
                 : `<div class="text-xs text-slate-500">No students meet the 2-check-in threshold this week yet.</div>`;
 
             document.getElementById('insightsVelocityList').innerHTML = state.classes.map(period => {
                 const roster = state.students.filter(s => s.period === period);
-                const total = roster.reduce((sum, s) => {
-                    const weekLogs = (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent);
-                    return sum + weekLogs.reduce((acc, l) => acc + Math.max(0, Number(l.delta) || 0), 0);
-                }, 0);
+                const total = roster.reduce((sum, s) => sum + (s.logs || []).filter(l => daysSince(l.date) <= 7 && !l.absent).reduce((acc, l) => acc + Math.max(0, Number(l.delta) || 0), 0), 0);
                 const avg = roster.length ? Math.round(total / roster.length) : 0;
                 const pct = Math.min(100, Math.round((avg / goal) * 100));
                 const color = getClassColor(period);
-                return `
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between text-xs font-bold">
-                            <span class="inline-flex items-center gap-1.5 text-slate-800">
-                                <span class="w-2.5 h-2.5 rounded-full ${color.dot}"></span>
-                                ${escapeHtml(period)}
-                            </span>
-                            <span class="text-slate-600">${avg} / ${goal} avg pgs</span>
-                        </div>
-                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full ${color.bar} rounded-full" style="width: ${pct}%"></div>
-                        </div>
-                    </div>
-                `;
+                return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs font-bold"><span class="inline-flex items-center gap-1.5 text-slate-800"><span class="w-2.5 h-2.5 rounded-full ${color.dot}"></span>${escapeHtml(period)}</span><span class="text-slate-600">${avg} / ${goal} avg pgs</span></div><div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${color.bar} rounded-full" style="width: ${pct}%"></div></div></div>`;
             }).join('');
 
             const buckets = { finishing: [], steady: [], slow: [], stalled: [] };
@@ -1093,53 +828,17 @@
                 else if (avgLog >= 5) buckets.slow.push(s.name);
                 else buckets.stalled.push(s.name);
             });
-
-            const totalStudents = Math.max(1, state.students.length);
             const outerCircumference = 2 * Math.PI * 52;
-            const finishingDash = (buckets.finishing.length / totalStudents) * outerCircumference;
-
+            const finishingDash = (buckets.finishing.length / Math.max(1, state.students.length)) * outerCircumference;
             const paceItems = [
                 { key: 'finishing', label: 'Finished / Finishing Soon', sub: '≤ 50 pgs left', dot: 'bg-ios-green', names: buckets.finishing },
                 { key: 'steady', label: 'Steady Pace', sub: 'Avg 15+ pgs/log', dot: 'bg-ios-blue', names: buckets.steady },
                 { key: 'slow', label: 'Slow Pace', sub: 'Avg 5–14 pgs/log', dot: 'bg-ios-orange', names: buckets.slow },
                 { key: 'stalled', label: 'Stalled / No Logs', sub: '< 5 pgs/log or no logs', dot: 'bg-slate-400', names: buckets.stalled }
             ];
-
             document.getElementById('insightsPaceList').innerHTML = `
-                <div class="flex flex-col items-center py-2">
-                    <button type="button" onclick="togglePaceExpand('finishing')" class="relative focus:outline-none active:scale-95 transition" aria-label="Toggle student names for Finished / Finishing Soon">
-                        <svg class="w-36 h-36 -rotate-90" viewBox="0 0 130 130">
-                            <circle cx="65" cy="65" r="52" fill="none" stroke="#DCFCE7" stroke-width="11"/>
-                            <circle cx="65" cy="65" r="52" fill="none" stroke="#34C759" stroke-width="11"
-                                    stroke-dasharray="${finishingDash} ${outerCircumference}" stroke-linecap="round"/>
-                            <circle cx="65" cy="65" r="36" fill="none" stroke="#94A3B8" stroke-width="11"/>
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center">
-                            <span class="text-xl font-extrabold text-slate-900">${buckets.finishing.length}</span>
-                            <span class="text-[10px] font-bold text-ios-green uppercase">Finishing</span>
-                        </div>
-                    </button>
-                </div>
-                <div class="space-y-2">
-                    ${paceItems.map(p => {
-                        const open = expandedPaceKey === p.key;
-                        return `
-                            <button type="button" onclick="togglePaceExpand('${p.key}')"
-                                    class="w-full text-left p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
-                                        <span class="w-2.5 h-2.5 rounded-full ${p.dot}"></span>
-                                        ${escapeHtml(p.label)}
-                                    </span>
-                                    <span class="text-xs font-extrabold text-slate-900">${p.names.length}</span>
-                                </div>
-                                <div class="text-[11px] text-slate-500">${escapeHtml(p.sub)}</div>
-                                ${open ? `<div class="text-[11px] font-semibold text-slate-700 pt-1 border-t border-slate-200/70">${p.names.length ? escapeHtml(p.names.join(', ')) : 'None'}</div>` : ''}
-                            </button>
-                        `;
-                    }).join('')}
-                </div>
-            `;
+                <div class="flex flex-col items-center py-2"><button type="button" onclick="togglePaceExpand('finishing')" class="relative focus:outline-none active:scale-95 transition"><svg class="w-36 h-36 -rotate-90" viewBox="0 0 130 130"><circle cx="65" cy="65" r="52" fill="none" stroke="#DCFCE7" stroke-width="11"/><circle cx="65" cy="65" r="52" fill="none" stroke="#34C759" stroke-width="11" stroke-dasharray="${finishingDash} ${outerCircumference}" stroke-linecap="round"/><circle cx="65" cy="65" r="36" fill="none" stroke="#94A3B8" stroke-width="11"/></svg><div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-xl font-extrabold text-slate-900">${buckets.finishing.length}</span><span class="text-[10px] font-bold text-ios-green uppercase">Finishing</span></div></button></div>
+                <div class="space-y-2">${paceItems.map(p => `<button type="button" onclick="togglePaceExpand('${p.key}')" class="w-full text-left p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1"><div class="flex items-center justify-between"><span class="inline-flex items-center gap-2 text-xs font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-full ${p.dot}"></span>${escapeHtml(p.label)}</span><span class="text-xs font-extrabold text-slate-900">${p.names.length}</span></div><div class="text-[11px] text-slate-500">${escapeHtml(p.sub)}</div>${expandedPaceKey === p.key ? `<div class="text-[11px] font-semibold text-slate-700 pt-1 border-t border-slate-200/70">${p.names.length ? escapeHtml(p.names.join(', ')) : 'None'}</div>` : ''}</button>`).join('')}</div>`;
 
             const bookMap = new Map();
             state.students.forEach(s => {
@@ -1154,68 +853,33 @@
             const top4 = books.slice(0, 4);
             const fifthCount = books[4] ? books[4].count : 0;
             const tiedForFifth = fifthCount > 0 ? books.slice(4).filter(b => b.count === fifthCount).length : 0;
-
             document.getElementById('insightsBooksList').innerHTML = top4.length
-                ? top4.map(b => {
-                    const avgPct = Math.round(b.pctSum / Math.max(1, b.count));
-                    return `
-                        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-                            <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(b.title)}</div>
-                            <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
-                                <span>${b.count} ${b.count === 1 ? 'reader' : 'readers'}</span>
-                                <span>${avgPct}%</span>
-                            </div>
-                        </div>
-                    `;
-                }).join('') + (tiedForFifth > 0
-                    ? `<div class="text-[11px] font-semibold text-slate-500 pt-1">${tiedForFifth} ${tiedForFifth === 1 ? 'book' : 'books'} tied for 5th</div>`
-                    : '')
+                ? top4.map(b => `<div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1"><div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(b.title)}</div><div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600"><span>${b.count} ${b.count === 1 ? 'reader' : 'readers'}</span><span>${Math.round(b.pctSum / Math.max(1, b.count))}%</span></div></div>`).join('') + (tiedForFifth > 0 ? `<div class="text-[11px] font-semibold text-slate-500 pt-1">${tiedForFifth} ${tiedForFifth === 1 ? 'book' : 'books'} tied for 5th</div>` : '')
                 : `<div class="text-xs text-slate-500">No books assigned yet.</div>`;
         }
 
-        function togglePaceExpand(key) {
-            expandedPaceKey = expandedPaceKey === key ? null : key;
-            renderInsights();
-        }
+        function togglePaceExpand(key) { expandedPaceKey = expandedPaceKey === key ? null : key; renderInsights(); }
 
-        // =====================================================================
-        // SETTINGS TAB
-        // =====================================================================
         function renderSettingsUI() {
             const list = document.getElementById('classesManagerList');
             list.innerHTML = state.classes.map((period, idx) => {
                 const color = getClassColor(period);
                 return `
-                    <div draggable="true"
-                         ondragstart="draggedClassIndex = ${idx}"
-                         ondragover="event.preventDefault()"
-                         ondrop="handleClassDrop(${idx})"
+                    <div draggable="true" ondragstart="draggedClassIndex = ${idx}" ondragover="event.preventDefault()" ondrop="handleClassDrop(${idx})"
                          class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 cursor-grab active:cursor-grabbing">
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             <span class="text-slate-400 text-xs font-bold select-none" aria-hidden="true">⋮⋮</span>
                             <span class="w-3 h-3 rounded-full ${color.dot} shrink-0"></span>
-                            <span onclick="startInlineRenameClass(this, ${idx})"
-                                  title="Click to rename"
-                                  class="text-xs font-bold text-slate-800 truncate cursor-text px-1.5 py-0.5 rounded-md hover:bg-white hover:ring-1 hover:ring-slate-200">${escapeHtml(period)}</span>
+                            <span onclick="startInlineRenameClass(this, ${idx})" title="Click to rename" class="text-xs font-bold text-slate-800 truncate cursor-text px-1.5 py-0.5 rounded-md hover:bg-white hover:ring-1 hover:ring-slate-200">${escapeHtml(period)}</span>
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="deleteClassPeriod(${idx})"
-                                    class="p-1.5 text-ios-red hover:bg-red-50 rounded-lg" aria-label="Delete ${escapeHtml(period)}">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
+                        <button type="button" onclick="deleteClassPeriod(${idx})" class="p-1.5 text-ios-red hover:bg-red-50 rounded-lg" aria-label="Delete ${escapeHtml(period)}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>`;
             }).join('');
-
             const bulkSelect = document.getElementById('bulkPeriodSelect');
             bulkSelect.innerHTML = state.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-            if (state.classes.includes(activePeriod)) {
-                bulkSelect.value = activePeriod;
-            }
-
+            if (state.classes.includes(activePeriod)) bulkSelect.value = activePeriod;
             document.getElementById('syncEnabledToggle').checked = Boolean(state.settings.syncEnabled);
             document.getElementById('webhookUrlInput').value = state.settings.webhookUrl || '';
             document.getElementById('weeklyGoalInput').value = state.settings.weeklyGoalPages ?? 50;
@@ -1228,8 +892,7 @@
             const [moved] = state.classes.splice(draggedClassIndex, 1);
             state.classes.splice(targetIndex, 0, moved);
             draggedClassIndex = null;
-            saveState();
-            renderAll();
+            saveState(); renderAll();
         }
 
         function startInlineRenameClass(spanEl, index) {
@@ -1237,43 +900,20 @@
             if (!current || !spanEl) return;
             const row = spanEl.closest('[draggable="true"]');
             if (row) row.draggable = false;
-
             const input = document.createElement('input');
             input.type = 'text';
             input.value = current;
-            input.setAttribute('aria-label', `Rename ${current}`);
             input.className = 'w-full min-w-0 bg-white text-xs font-bold text-slate-900 rounded-md px-2 py-1 border border-ios-blue/50 focus:outline-none';
-
             let finished = false;
-            const commit = () => {
-                if (finished) return;
-                finished = true;
-                renameClassPeriod(index, input.value);
-            };
-
+            const commit = () => { if (!finished) { finished = true; renameClassPeriod(index, input.value); } };
             input.addEventListener('blur', commit);
-            input.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    commit();
-                } else if (e.key === 'Escape') {
-                    finished = true;
-                    renderSettingsUI();
-                }
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); commit(); }
+                else if (e.key === 'Escape') { finished = true; renderSettingsUI(); }
             });
-
             spanEl.replaceWith(input);
             input.focus();
             input.select();
-        }
-
-        function moveClassPeriod(index, delta) {
-            const target = index + delta;
-            if (target < 0 || target >= state.classes.length) return;
-            const [moved] = state.classes.splice(index, 1);
-            state.classes.splice(target, 0, moved);
-            saveState();
-            renderAll();
         }
 
         function addClassPeriod() {
@@ -1282,25 +922,17 @@
             if (!name || state.classes.includes(name)) return;
             state.classes.push(name);
             input.value = '';
-            saveState();
-            renderAll();
+            saveState(); renderAll();
         }
 
         function renameClassPeriod(index, nextName) {
             const trimmed = String(nextName || '').trim();
             const current = state.classes[index];
-            if (!current) return;
-            if (!trimmed || trimmed === current || state.classes.includes(trimmed)) {
-                renderSettingsUI();
-                return;
-            }
+            if (!current || !trimmed || trimmed === current || state.classes.includes(trimmed)) { renderSettingsUI(); return; }
             state.classes[index] = trimmed;
-            state.students.forEach(s => {
-                if (s.period === current) s.period = trimmed;
-            });
+            state.students.forEach(s => { if (s.period === current) s.period = trimmed; });
             if (activePeriod === current) activePeriod = trimmed;
-            saveState();
-            renderAll();
+            saveState(); renderAll();
         }
 
         function deleteClassPeriod(index) {
@@ -1308,12 +940,9 @@
             const removed = state.classes[index];
             state.classes.splice(index, 1);
             const fallback = state.classes[0];
-            state.students.forEach(s => {
-                if (s.period === removed) s.period = fallback;
-            });
+            state.students.forEach(s => { if (s.period === removed) s.period = fallback; });
             if (activePeriod === removed) activePeriod = fallback;
-            saveState();
-            renderAll();
+            saveState(); renderAll();
         }
 
         function saveSettingsFromUI() {
@@ -1322,42 +951,21 @@
             state.settings.weeklyGoalPages = Math.max(1, Number(document.getElementById('weeklyGoalInput').value) || 50);
             state.settings.minPagesAlert = Math.max(0, Number(document.getElementById('minPagesAlertInput').value) || 0);
             state.settings.staleCheckInDays = Math.max(0, Number(document.getElementById('staleDaysInput').value) || 0);
-            saveState();
-            renderRoster();
-            renderAlerts();
-            renderInsights();
+            saveState(); renderRoster(); renderAlerts(); renderInsights();
         }
 
         function bulkAddStudents() {
             const period = document.getElementById('bulkPeriodSelect').value || state.classes[0] || 'Period 4';
-            const lines = document.getElementById('bulkNamesInput').value
-                .split(/\r?\n/)
-                .map(n => capitalizeWords(n.trim()))
-                .filter(Boolean);
+            const lines = document.getElementById('bulkNamesInput').value.split(/\r?\n/).map(n => capitalizeWords(n.trim())).filter(Boolean);
             if (!lines.length) return;
             lines.forEach((name, i) => {
-                state.students.push({
-                    id: `stu_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
-                    name,
-                    period,
-                    book: '',
-                    isbn: '',
-                    currentPage: 0,
-                    totalPages: 250,
-                    lastCheckIn: null,
-                    absentDate: null,
-                    logs: []
-                });
+                state.students.push({ id: `stu_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`, name, period, book: '', isbn: '', currentPage: 0, totalPages: 250, lastCheckIn: null, absentDate: null, logs: [] });
             });
             document.getElementById('bulkNamesInput').value = '';
             activePeriod = period;
-            saveState();
-            renderAll();
+            saveState(); renderAll();
         }
 
-        // =====================================================================
-        // BACKUP & RESTORE
-        // =====================================================================
         function setBackupStatus(msg, isError = false) {
             const el = document.getElementById('backupStatusText');
             if (!el) return;
@@ -1368,12 +976,7 @@
 
         function exportBackupJson() {
             try {
-                const payload = {
-                    version: 1,
-                    exportedAt: new Date().toISOString(),
-                    state
-                };
-                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), state }, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -1395,12 +998,10 @@
             const reader = new FileReader();
             reader.onload = () => {
                 try {
-                    const parsed = JSON.parse(String(reader.result || '{}'));
-                    state = normalizeBackupState(parsed);
+                    state = normalizeBackupState(JSON.parse(String(reader.result || '{}')));
                     activePeriod = state.classes[0] || 'Period 4';
                     document.getElementById('classSummaryBanner').classList.add('hidden');
-                    saveState();
-                    renderAll();
+                    saveState(); renderAll();
                     setBackupStatus(`Restored ${state.students.length} students across ${state.classes.length} classes.`);
                 } catch (err) {
                     console.error('Restore backup failed:', err);
@@ -1409,50 +1010,31 @@
                     event.target.value = '';
                 }
             };
-            reader.onerror = () => {
-                setBackupStatus('Could not read selected file.', true);
-                event.target.value = '';
-            };
             reader.readAsText(file);
         }
 
-        // =====================================================================
-        // BARCODE SCANNER
-        // =====================================================================
         async function openBarcodeScanner() {
             const modal = document.getElementById('scannerModal');
             const status = document.getElementById('scannerStatus');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
             status.textContent = 'Starting camera...';
-
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                status.textContent = 'Camera access is not available on this device.';
-                return;
-            }
-
+            if (!navigator.mediaDevices?.getUserMedia) { status.textContent = 'Camera access is not available on this device.'; return; }
             try {
-                scannerStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' } },
-                    audio: false
-                });
+                scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
                 const video = document.getElementById('scannerVideo');
                 video.srcObject = scannerStream;
                 await video.play();
-
                 if ('BarcodeDetector' in window) {
                     const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
                     status.textContent = 'Align ISBN barcode inside the green line...';
                     scannerTimer = setInterval(async () => {
                         try {
                             const barcodes = await detector.detect(video);
-                            if (barcodes && barcodes.length) {
-                                const rawValue = String(barcodes[0].rawValue || '').trim();
-                                if (rawValue) {
-                                    status.textContent = `Found ISBN ${rawValue} — looking up title...`;
-                                    await lookupBookByIsbn(rawValue);
-                                    closeBarcodeScanner();
-                                }
+                            const rawValue = String(barcodes?.[0]?.rawValue || '').trim();
+                            if (rawValue) {
+                                status.textContent = `Found ISBN ${rawValue} — looking up title...`;
+                                await lookupBookByIsbn(rawValue);
+                                closeBarcodeScanner();
                             }
                         } catch (_) {}
                     }, 500);
@@ -1470,36 +1052,22 @@
                 const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&format=json&jscmd=data`);
                 const data = await res.json();
                 const book = data[`ISBN:${isbn}`];
-                if (book?.title) {
-                    document.getElementById('editBookInput').value = book.title;
-                }
-                if (book?.number_of_pages) {
-                    document.getElementById('editTotalPagesInput').value = book.number_of_pages;
-                }
+                if (book?.title) document.getElementById('editBookInput').value = book.title;
+                if (book?.number_of_pages) document.getElementById('editTotalPagesInput').value = book.number_of_pages;
             } catch (err) {
                 console.error('ISBN lookup failed:', err);
             }
         }
 
         function closeBarcodeScanner() {
-            if (scannerTimer) {
-                clearInterval(scannerTimer);
-                scannerTimer = null;
-            }
-            if (scannerStream) {
-                scannerStream.getTracks().forEach(t => t.stop());
-                scannerStream = null;
-            }
+            if (scannerTimer) { clearInterval(scannerTimer); scannerTimer = null; }
+            if (scannerStream) { scannerStream.getTracks().forEach(t => t.stop()); scannerStream = null; }
             const video = document.getElementById('scannerVideo');
             if (video) video.srcObject = null;
             const modal = document.getElementById('scannerModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
         }
 
-        // =====================================================================
-        // RENDER ORCHESTRATION
-        // =====================================================================
         function renderAll() {
             renderRoster();
             renderAlerts();
