@@ -838,6 +838,37 @@
             return state.students.find(s => s.id === id) || null;
         }
 
+        function addWeekdays(startDate, weekdaysToAdd) {
+            const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+            let remaining = Math.max(0, Math.ceil(weekdaysToAdd));
+            while (remaining > 0) {
+                d.setDate(d.getDate() + 1);
+                const day = d.getDay();
+                if (day !== 0 && day !== 6) remaining -= 1;
+            }
+            return d;
+        }
+
+        function estimateCompletionLabel(student) {
+            const currentPage = Number(student.currentPage) || 0;
+            const totalPages = Math.max(1, Number(student.totalPages) || 250);
+            const remainingPages = totalPages - currentPage;
+            if (remainingPages <= 0) return 'Est. finish: Done';
+
+            const recentLogs = (student.logs || [])
+                .filter(l => !l.absent && Number(l.delta) > 0)
+                .slice(0, 3);
+            if (!recentLogs.length) return 'Est. finish: --';
+
+            const avgPagesPerLog = recentLogs.reduce((sum, l) => sum + Number(l.delta), 0) / recentLogs.length;
+            if (avgPagesPerLog <= 0) return 'Est. finish: --';
+
+            const checkInsNeeded = remainingPages / avgPagesPerLog;
+            const finishDate = addWeekdays(new Date(), checkInsNeeded);
+            const formatted = finishDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return `Est. finish: ${formatted}`;
+        }
+
         function switchTab(tabName) {
             ['roster', 'alerts', 'insights', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
@@ -888,6 +919,7 @@
                     : needsCheckIn
                         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Needs Check-In</span>`
                         : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">Checked In</span>`;
+                const etaLabel = estimateCompletionLabel(s);
                 const absentNotice = isAbsentToday
                     ? `<div class="text-[11px] font-semibold text-slate-600 bg-slate-100 rounded-xl px-2.5 py-1.5">Marked absent today (${escapeHtml(today)})</div>`
                     : '';
@@ -903,11 +935,11 @@
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button type="button" onclick="openHistory('${s.id}')" class="px-2.5 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-xl">History</button>
-                                <button type="button" onclick="openQuickLog('${s.id}')" class="px-3 py-1.5 ${studentColor.bar} text-white text-[11px] font-bold rounded-xl">Log</button>
+                                <button type="button" onclick="openQuickLog('${s.id}')" class="px-3 py-1.5 ${studentColor.bar} text-white text-[11px] font-bold rounded-xl">Check In</button>
                             </div>
                         </div>
                         <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${studentColor.bar} rounded-full" style="width: ${pctBook}%"></div></div>
-                        <div class="flex justify-between text-[11px] font-medium text-slate-500"><span>Page ${s.currentPage || 0} / ${s.totalPages || 250}</span><span>${pctBook}%</span></div>
+                        <div class="flex justify-between text-[11px] font-medium text-slate-500"><span>Page ${s.currentPage || 0} / ${s.totalPages || 250}</span><span>${escapeHtml(estimateCompletionLabel(s))}</span></div>
                     </div>`;
             }).join('');
         }
